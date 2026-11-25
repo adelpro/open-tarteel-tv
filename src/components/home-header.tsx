@@ -4,31 +4,24 @@ import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import EmptyState from './empty-state';
+import MenuButton from './menu-button';
 import SearchInput from './search-input';
 import SectionFeatured from './section-featured';
-import SectionFilters from './section-filters';
-import SectionLetterFilter from './section-letter-filter';
-import { Reciter, Riwaya } from '../types';
+import { Reciter } from '../types';
 import { normalizeHeaderHeight } from '../utils/home-header';
+import { buildHomeShelves } from '../utils/home-shelves';
 
 type HomeHeaderProps = {
   searchQuery: string;
   onSearchQueryChange: (text: string) => void;
   onSearchFocusChange: (focused: boolean) => void;
   isDark: boolean;
-
-  selectedRiwaya: Riwaya | 'all';
-  onSelectRiwaya: (riwaya: Riwaya | 'all') => void;
   isRTL: boolean;
 
-  letters: string[];
-  selectedLetter: string;
-  onSelectLetter: (letter: string) => void;
-
-  recentlyPlayedReciters: Reciter[];
+  continueListeningReciters: Reciter[];
+  popularReciters: Reciter[];
   myFavoritedReciters: Reciter[];
-  mostViewedReciters: Reciter[];
-  mostFavoritedReciters: Reciter[];
+
   itemWidth: number;
   viewCounts: Record<string, number>;
   favoriteCounts: Record<string, number>;
@@ -39,6 +32,8 @@ type HomeHeaderProps = {
 
   reciterCount: number;
   onHeight: (height: number) => void;
+  /** Wired to the Browse route in phase 3; inert until that route exists. */
+  onOpenFilters?: () => void;
 };
 
 function createStyles(
@@ -47,6 +42,11 @@ function createStyles(
   isWide: boolean,
 ) {
   return StyleSheet.create({
+    filterBar: {
+      paddingHorizontal: 20,
+      marginBottom: 8,
+      alignItems: 'flex-start',
+    },
     recitersTitleContainer: {
       marginTop: 20,
     },
@@ -61,25 +61,20 @@ function createStyles(
 }
 
 /**
- * The scrollable, non-grid part of the Home screen: search, filters, featured
- * rails and the Reciters title (or its empty state). Reports its own measured
- * height so a virtualized grid can size itself to the remaining viewport.
+ * The scrollable, non-grid part of the Home screen: search, one compact
+ * filter control, content shelves and the Reciters title (or its empty
+ * state). Reports its own measured height so the virtualized grid can size
+ * itself to the remaining viewport.
  */
 export default function HomeHeader({
   searchQuery,
   onSearchQueryChange,
   onSearchFocusChange,
   isDark,
-  selectedRiwaya,
-  onSelectRiwaya,
   isRTL,
-  letters,
-  selectedLetter,
-  onSelectLetter,
-  recentlyPlayedReciters,
+  continueListeningReciters,
+  popularReciters,
   myFavoritedReciters,
-  mostViewedReciters,
-  mostFavoritedReciters,
   itemWidth,
   viewCounts,
   favoriteCounts,
@@ -89,6 +84,7 @@ export default function HomeHeader({
   textPrimary,
   reciterCount,
   onHeight,
+  onOpenFilters,
 }: HomeHeaderProps) {
   const { t } = useTranslation();
 
@@ -97,6 +93,20 @@ export default function HomeHeader({
       onHeight(normalizeHeaderHeight(event.nativeEvent.layout.height));
     },
     [onHeight],
+  );
+
+  const handleOpenFilters = useCallback(() => {
+    onOpenFilters?.();
+  }, [onOpenFilters]);
+
+  const shelves = useMemo(
+    () =>
+      buildHomeShelves({
+        recentlyPlayed: continueListeningReciters,
+        mostViewed: popularReciters,
+        myFavorites: myFavoritedReciters,
+      }),
+    [continueListeningReciters, popularReciters, myFavoritedReciters],
   );
 
   const styles = useMemo(
@@ -113,72 +123,30 @@ export default function HomeHeader({
         isDark={isDark}
       />
 
-      <SectionFilters
-        selectedRiwaya={selectedRiwaya}
-        onSelectRiwaya={onSelectRiwaya}
-        isRTL={isRTL}
-      />
+      <View style={styles.filterBar}>
+        <MenuButton
+          label={t('filters')}
+          iconName="options-outline"
+          onPress={handleOpenFilters}
+          isDark={isDark}
+          accessibilityRole="button"
+        />
+      </View>
 
-      <SectionLetterFilter
-        letters={letters}
-        selectedLetter={selectedLetter}
-        onSelectLetter={onSelectLetter}
-        isRTL={isRTL}
-      />
-
-      {recentlyPlayedReciters.length > 0 && (
+      {shelves.map((shelf, index) => (
         <SectionFeatured
-          title={`${t('recently_played')} (${recentlyPlayedReciters.length})`}
-          reciters={recentlyPlayedReciters}
+          key={shelf.id}
+          title={`${t(shelf.titleKey)} (${shelf.reciters.length})`}
+          reciters={shelf.reciters}
           itemWidth={itemWidth}
           isRTL={isRTL}
           viewCounts={viewCounts}
           favoriteCounts={favoriteCounts}
           onReciterPress={onReciterPress}
-          isVeryWide={isVeryWide}
-          isWide={isWide}
           textPrimary={textPrimary}
+          preferredFocus={index === 0}
         />
-      )}
-
-      <SectionFeatured
-        title={`${t('my_favorites')} (${myFavoritedReciters.length})`}
-        reciters={myFavoritedReciters}
-        itemWidth={itemWidth}
-        isRTL={isRTL}
-        viewCounts={viewCounts}
-        favoriteCounts={favoriteCounts}
-        onReciterPress={onReciterPress}
-        isVeryWide={isVeryWide}
-        isWide={isWide}
-        textPrimary={textPrimary}
-      />
-
-      <SectionFeatured
-        title={`${t('most_viewed')} (${mostViewedReciters.length})`}
-        reciters={mostViewedReciters}
-        itemWidth={itemWidth}
-        isRTL={isRTL}
-        viewCounts={viewCounts}
-        favoriteCounts={favoriteCounts}
-        onReciterPress={onReciterPress}
-        isVeryWide={isVeryWide}
-        isWide={isWide}
-        textPrimary={textPrimary}
-      />
-
-      <SectionFeatured
-        title={`${t('most_favorited')} (${mostFavoritedReciters.length})`}
-        reciters={mostFavoritedReciters}
-        itemWidth={itemWidth}
-        isRTL={isRTL}
-        viewCounts={viewCounts}
-        favoriteCounts={favoriteCounts}
-        onReciterPress={onReciterPress}
-        isVeryWide={isVeryWide}
-        isWide={isWide}
-        textPrimary={textPrimary}
-      />
+      ))}
 
       {reciterCount > 0 ? (
         <View style={styles.recitersTitleContainer}>

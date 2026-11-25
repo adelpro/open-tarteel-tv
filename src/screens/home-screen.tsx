@@ -274,50 +274,6 @@ export default function HomeScreen() {
       .map((item) => reciterMap.get(item.reciterId))
       .filter((reciter): reciter is Reciter => reciter !== undefined);
   }, [reciters, recentlyPlayed]);
-  const mostFavoritedReciters = useMemo(() => {
-    if (!reciters.length) return [];
-
-    const uniqueById = new Map<string, Reciter>();
-    reciters.forEach((r) => {
-      const idStr = String(r.id);
-      if (!uniqueById.has(idStr)) {
-        uniqueById.set(idStr, r);
-      }
-    });
-
-    const favorited = Array.from(uniqueById.values())
-      .filter((r) => {
-        const idStr = String(r.id);
-        const count = favoriteCounts[idStr] || 0;
-        return count > 0;
-      })
-      .sort((a, b) => {
-        const aCount = favoriteCounts[String(a.id)] || 0;
-        const bCount = favoriteCounts[String(b.id)] || 0;
-        return bCount - aCount;
-      })
-      .slice(0, 10);
-
-    return favorited;
-  }, [reciters, favoriteCounts]);
-
-  const lettersForCurrentLang = useMemo(() => {
-    const letters = new Set<string>();
-    const matchesRiwaya = (r: Reciter) =>
-      selectedRiwaya === 'all' || r.moshaf.riwaya === selectedRiwaya;
-    reciters.filter(matchesRiwaya).forEach((r) => {
-      let ch = r.name.charAt(0);
-      if (!ch || !/[A-Za-z\u0600-\u06FF]/.test(ch)) return;
-      if (lang === 'ar') {
-        ch = normalizeArabicLetter(ch);
-      }
-      letters.add(ch);
-    });
-    return Array.from(letters).sort((a, b) =>
-      a.localeCompare(b, lang === 'ar' ? 'ar' : undefined),
-    );
-  }, [reciters, lang, selectedRiwaya]);
-
   // Reciters left after the riwaya filter - the base of both the alphabetical
   // list and the search index.
   const riwayaFilteredReciters = useMemo(() => {
@@ -495,16 +451,10 @@ export default function HomeScreen() {
       onSearchQueryChange={setSearchQuery}
       onSearchFocusChange={setSearchFocused}
       isDark={isDark}
-      selectedRiwaya={selectedRiwaya}
-      onSelectRiwaya={setSelectedRiwaya}
       isRTL={isRTL}
-      letters={lettersForCurrentLang}
-      selectedLetter={selectedLetter}
-      onSelectLetter={setSelectedLetter}
-      recentlyPlayedReciters={recentlyPlayedReciters}
+      continueListeningReciters={recentlyPlayedReciters.slice(0, 4)}
+      popularReciters={mostViewedReciters}
       myFavoritedReciters={myFavoritedReciters}
-      mostViewedReciters={mostViewedReciters}
-      mostFavoritedReciters={mostFavoritedReciters}
       itemWidth={itemWidth}
       viewCounts={viewCounts}
       favoriteCounts={favoriteCounts}
