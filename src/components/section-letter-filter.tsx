@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { SpatialNavigationView } from 'react-tv-space-navigation';
 
 import FilterChip from './filter-chip';
+import { filterLettersByScript } from '../utils/letter-script';
 
 type SectionLetterFilterProps = {
   letters: string[];
   selectedLetter: string;
   onSelectLetter: (letter: string) => void;
   isRTL: boolean;
+  script: 'ar' | 'en';
 };
 
 const SectionLetterFilter = ({
@@ -18,8 +20,10 @@ const SectionLetterFilter = ({
   selectedLetter,
   onSelectLetter,
   isRTL,
+  script,
 }: SectionLetterFilterProps) => {
   const { t } = useTranslation();
+  const visibleLetters = filterLettersByScript(letters, script);
 
   const styles = StyleSheet.create({
     row: {
@@ -40,7 +44,7 @@ const SectionLetterFilter = ({
         selected={selectedLetter === 'all'}
         onPress={() => onSelectLetter('all')}
       />
-      {letters.map((letter) => (
+      {visibleLetters.map((letter) => (
         <FilterChip
           key={letter}
           label={letter}
