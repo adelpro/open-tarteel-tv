@@ -29,6 +29,15 @@ const SectionTopNav = ({ isRTL, isDark }: TopNavigationProps) => {
 
   const buttons = [
     <MenuButton
+      key="browse"
+      label={t('search_title')}
+      iconName="search-outline"
+      onPress={() => navigation.navigate('Browse')}
+      isDark={isDark}
+      accessibilityLabel={t('search_title')}
+      accessibilityRole="button"
+    />,
+    <MenuButton
       key="about"
       label={t('About')}
       iconName="information-circle-outline"

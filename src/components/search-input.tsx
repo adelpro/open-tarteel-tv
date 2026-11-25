@@ -21,6 +21,8 @@ type SearchInputProps = {
   onChangeText: (text: string) => void;
   onFocusChange?: (focused: boolean) => void;
   isDark: boolean;
+  /** When provided, DPAD CENTER opens Browse instead of the soft keyboard. */
+  onOpenBrowse?: () => void;
 };
 
 /** Focusable search input with TV remote navigation support. */
@@ -29,6 +31,7 @@ const SearchInput = ({
   onChangeText,
   onFocusChange,
   isDark,
+  onOpenBrowse,
 }: SearchInputProps) => {
   const inputRef = useRef<TextInput>(null);
   const [textFocused, setTextFocused] = useState(false);
@@ -94,6 +97,10 @@ const SearchInput = ({
   return (
     <SpatialNavigationFocusableView
       onSelect={() => {
+        if (onOpenBrowse) {
+          onOpenBrowse();
+          return;
+        }
         inputRef.current?.focus();
       }}
     >

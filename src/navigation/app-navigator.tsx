@@ -19,6 +19,7 @@ import {
 } from './deep-link';
 import { useSettings } from '../context/settings.context';
 import AboutScreen from '../screens/about-screen';
+import BrowseScreen from '../screens/browse-screen';
 import HomeScreen from '../screens/home-screen';
 import PlayerScreen from '../screens/player-screen';
 import PrivacyScreen from '../screens/privacy-screen';
@@ -58,7 +59,7 @@ const linking: LinkingOptions<any> = {
   config: {
     screens: {
       Home: 'home',
-      Search: {
+      Browse: {
         path: 'search/:q?/:riwaya?',
         parse: {
           q: (s: string) => s || '',
@@ -141,6 +142,11 @@ export default function AppNavigator() {
             name="Search"
             component={HomeScreen}
             options={{ title: t('search_title'), headerShown: false }}
+          />
+          <Stack.Screen
+            name="Browse"
+            component={BrowseScreen}
+            options={{ title: t('search_title') }}
           />
           <Stack.Screen
             name="Player"

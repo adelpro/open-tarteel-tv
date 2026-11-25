@@ -32,8 +32,8 @@ type HomeHeaderProps = {
 
   reciterCount: number;
   onHeight: (height: number) => void;
-  /** Wired to the Browse route in phase 3; inert until that route exists. */
   onOpenFilters?: () => void;
+  onOpenBrowse?: () => void;
 };
 
 function createStyles(
@@ -85,6 +85,7 @@ export default function HomeHeader({
   reciterCount,
   onHeight,
   onOpenFilters,
+  onOpenBrowse,
 }: HomeHeaderProps) {
   const { t } = useTranslation();
 
@@ -121,6 +122,7 @@ export default function HomeHeader({
         onChangeText={onSearchQueryChange}
         onFocusChange={onSearchFocusChange}
         isDark={isDark}
+        onOpenBrowse={onOpenBrowse}
       />
 
       <View style={styles.filterBar}>

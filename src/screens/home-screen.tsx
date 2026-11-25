@@ -239,6 +239,10 @@ export default function HomeScreen() {
     [navigation],
   );
 
+  const handleOpenBrowse = useCallback(() => {
+    navigation.navigate('Browse');
+  }, [navigation]);
+
   const mostViewedReciters = useMemo<Reciter[]>(() => {
     if (reciters.length === 0) {
       return [];
@@ -464,6 +468,8 @@ export default function HomeScreen() {
       textPrimary={textPrimary}
       reciterCount={reciterCount}
       onHeight={setHeaderHeight}
+      onOpenFilters={handleOpenBrowse}
+      onOpenBrowse={handleOpenBrowse}
     />
   );
 
