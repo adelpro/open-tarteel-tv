@@ -135,12 +135,12 @@ export default function AppNavigator() {
           <Stack.Screen
             name="Home"
             component={HomeScreen}
-            options={{ title: t('app_name') }}
+            options={{ title: t('app_name'), headerShown: false }}
           />
           <Stack.Screen
             name="Search"
             component={HomeScreen}
-            options={{ title: t('search_title') }}
+            options={{ title: t('search_title'), headerShown: false }}
           />
           <Stack.Screen
             name="Player"
