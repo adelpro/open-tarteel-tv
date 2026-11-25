@@ -4,3 +4,4 @@ export const colorPrimaryLight = '#DBEAFE';
 export const colorPrimaryTint = '#EFF6FF';
 
 export const focusScale = 1.05;
+export const FOCUS_RING_WIDTH = 3;
