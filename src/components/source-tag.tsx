@@ -45,10 +45,11 @@ const SourceTag = ({ source }: SourceTagProps) => {
   return (
     <View
       style={{
-        paddingHorizontal: 8,
-        paddingVertical: 2,
-        borderRadius: 4,
-        height: 20,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+        borderRadius: 6,
+        minHeight: 26,
+        justifyContent: 'center',
         backgroundColor,
       }}
       accessibilityRole="text"

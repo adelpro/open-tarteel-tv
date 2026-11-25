@@ -5,6 +5,8 @@ export const useItemHeight = () => {
   const isVeryWide = width >= 2800;
   const isWide = width >= 2200 && width < 2800;
   const isMedium = width >= 1600 && width < 2200;
-  const itemHeight = isVeryWide ? 140 : isWide ? 128 : isMedium ? 118 : 110;
+  // Room for 15px tag text plus real padding, and a footer that keeps the
+  // recent badge clear of the metadata line.
+  const itemHeight = isVeryWide ? 164 : isWide ? 152 : isMedium ? 144 : 136;
   return { itemHeight };
 };

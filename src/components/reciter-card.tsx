@@ -66,8 +66,6 @@ function createStyles(
   isMedium: boolean,
   caption: number,
 ) {
-  const badgeSide: 'right' | 'left' = isRTL ? 'right' : 'left';
-
   return StyleSheet.create({
     reciterCard: {
       position: 'relative',
@@ -91,7 +89,8 @@ function createStyles(
       fontSize: isVeryWide ? 26 : isWide ? 24 : isMedium ? 20 : 18,
       fontWeight: 'bold',
       color: textPrimary,
-      marginTop: 5,
+      // Clear the absolutely positioned riwaya/source tags at the top.
+      marginTop: 18,
       marginBottom: 5,
       width: '100%',
     },
@@ -100,21 +99,30 @@ function createStyles(
       color: textSecondary,
       width: '100%',
     },
-    recentlyPlayedBadge: {
-      position: 'absolute',
-      bottom: 8,
-      [badgeSide]: 8,
-      backgroundColor: colorPrimary,
-      paddingVertical: 4,
-      paddingHorizontal: 8,
-      borderRadius: 4,
+    footer: {
+      flexDirection: 'row-reverse',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginTop: 8,
+    },
+    counter: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: 8,
+    },
+    recentlyPlayedBadge: {
+      backgroundColor: colorPrimaryDark,
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: 6,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
     },
     recentlyPlayedText: {
       color: '#fff',
-      fontSize: isVeryWide ? 12 : isWide ? 11 : isMedium ? 10 : 9,
+      fontSize: caption,
       fontWeight: 'bold',
     },
   });
@@ -174,7 +182,7 @@ const ReciterCard = ({
     ],
   );
 
-  const badgeIconSize = isVeryWide ? 12 : isWide ? 11 : isMedium ? 10 : 9;
+  const badgeIconSize = Math.round(caption * 0.9);
   return (
     <SpatialNavigationFocusableView
       onFocus={onFocus}
@@ -189,15 +197,6 @@ const ReciterCard = ({
             accessibilityRole="button"
             accessibilityLabel={`Reciter ${reciter.name}, Moshaf ${reciter.moshaf.name}`}
           >
-            {isRecentlyPlayed && (
-              <View style={styles.recentlyPlayedBadge}>
-                <Ionicons name="play" size={badgeIconSize} color="#fff" />
-                <Text style={styles.recentlyPlayedText}>
-                  {t('recently_played_badge')}
-                </Text>
-              </View>
-            )}
-
             <Text
               style={styles.reciterName}
               numberOfLines={1}
@@ -213,29 +212,18 @@ const ReciterCard = ({
               {reciter.moshaf.name} • {RIWAYA_LABEL[reciter.moshaf.riwaya]}
             </Text>
 
-            <View
-              style={{
-                flexDirection: 'row-reverse',
-                alignItems: 'center',
-                marginTop: 5,
-              }}
-            >
+            <View style={styles.footer}>
               {viewCount !== undefined && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                  }}
-                >
+                <View style={styles.counter}>
                   <Ionicons
                     name="eye-outline"
-                    size={14}
+                    size={badgeIconSize}
                     color={textSecondary}
                   />
                   <Text
                     style={[
                       styles.reciterDesc,
-                      { marginEnd: 4, fontSize: caption, width: 'auto' },
+                      { fontSize: caption, width: 'auto' },
                     ]}
                   >
                     {viewCount}
@@ -244,19 +232,28 @@ const ReciterCard = ({
               )}
 
               {favoriteCount !== undefined && (
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={styles.counter}>
                   <Ionicons
                     name="heart-outline"
-                    size={14}
+                    size={badgeIconSize}
                     color={textSecondary}
                   />
                   <Text
                     style={[
                       styles.reciterDesc,
-                      { marginEnd: 4, fontSize: caption, width: 'auto' },
+                      { fontSize: caption, width: 'auto' },
                     ]}
                   >
                     {favoriteCount}
+                  </Text>
+                </View>
+              )}
+
+              {isRecentlyPlayed && (
+                <View style={styles.recentlyPlayedBadge}>
+                  <Ionicons name="play" size={badgeIconSize} color="#fff" />
+                  <Text style={styles.recentlyPlayedText}>
+                    {t('recently_played_badge')}
                   </Text>
                 </View>
               )}
@@ -266,10 +263,9 @@ const ReciterCard = ({
                 flexDirection: 'row',
                 alignItems: 'center',
                 position: 'absolute',
-                margin: 2,
-                top: 4,
-                end: 4,
-                gap: 2,
+                top: 6,
+                end: 6,
+                gap: 6,
               }}
             >
               <RiwayaTag riwaya={reciter.moshaf.riwaya} />
