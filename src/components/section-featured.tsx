@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,6 +8,7 @@ import {
 } from 'react-tv-space-navigation';
 
 import ReciterCard from './reciter-card';
+import { getTvTypeScale } from '../constants/tv-scale';
 import { useItemHeight } from '../hooks/ise-item-height';
 import { Reciter } from '../types';
 
@@ -29,6 +30,8 @@ function createStyles(
   isVeryWide: boolean,
   isRTL: boolean,
   textPrimary: string,
+  titleFontSize: number,
+  bodyFontSize: number,
 ) {
   const containerHeight = itemHeight + 20; // 10 is the marginBottom
 
@@ -40,7 +43,7 @@ function createStyles(
       height: containerHeight,
     },
     sectionTitle: {
-      fontSize: isVeryWide ? 26 : 22,
+      fontSize: titleFontSize,
       fontWeight: '700',
       color: textPrimary,
       marginBottom: 8,
@@ -49,7 +52,7 @@ function createStyles(
       opacity: 0.9,
     },
     emptyText: {
-      fontSize: 14,
+      fontSize: bodyFontSize,
       color: textPrimary,
       opacity: 0.6,
       textAlign: isRTL ? 'right' : 'left',
@@ -77,10 +80,20 @@ const SectionFeatured = ({
 }: FeaturedSectionProps) => {
   const { itemHeight } = useItemHeight();
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const { title: titleFontSize, body: bodyFontSize } = getTvTypeScale(width);
 
   const styles = useMemo(
-    () => createStyles(itemHeight, isVeryWide, isRTL, textPrimary),
-    [itemHeight, isVeryWide, isRTL, textPrimary],
+    () =>
+      createStyles(
+        itemHeight,
+        isVeryWide,
+        isRTL,
+        textPrimary,
+        titleFontSize,
+        bodyFontSize,
+      ),
+    [itemHeight, isVeryWide, isRTL, textPrimary, titleFontSize, bodyFontSize],
   );
 
   return (

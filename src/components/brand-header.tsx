@@ -1,8 +1,15 @@
 import React, { memo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { useTranslation } from 'react-i18next';
 
+import { getTvTypeScale } from '../constants/tv-scale';
 import { useSettings } from '../context/settings.context';
 import i18n from '../i18n';
 
@@ -10,6 +17,8 @@ const BrandHeader = () => {
   const isRTL = i18n.dir() === 'rtl';
   const { t } = useTranslation();
   const { isDark } = useSettings();
+  const { width } = useWindowDimensions();
+  const { title, caption } = getTvTypeScale(width);
   const styles = StyleSheet.create({
     brandRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -21,13 +30,13 @@ const BrandHeader = () => {
       height: 64,
     },
     brandTitle: {
-      fontSize: 20,
+      fontSize: title,
       fontWeight: 'bold',
       textAlign: isRTL ? 'right' : 'left',
       color: isDark ? '#ffffff' : undefined,
     },
     brandSubtitle: {
-      fontSize: 14,
+      fontSize: caption,
       color: '#4e4d4dff',
       textAlign: isRTL ? 'right' : 'left',
       paddingHorizontal: 2,

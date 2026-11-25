@@ -18,9 +18,11 @@ import {
   colorPrimary,
   colorPrimaryDark,
   colorPrimaryLight,
+  FOCUS_RING_WIDTH,
   focusScale,
 } from '../constants/interaction-colors';
 import { getThemeColors } from '../constants/theme';
+import { getTvTypeScale } from '../constants/tv-scale';
 import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
 import { useItemHeight } from '../hooks/ise-item-height';
@@ -62,6 +64,7 @@ function createStyles(
   isVeryWide: boolean,
   isWide: boolean,
   isMedium: boolean,
+  caption: number,
 ) {
   const badgeSide: 'right' | 'left' = isRTL ? 'right' : 'left';
 
@@ -75,7 +78,7 @@ function createStyles(
       paddingHorizontal: isVeryWide ? 24 : isWide ? 20 : 16,
       margin: 2,
       borderRadius: 8,
-      borderWidth: 2,
+      borderWidth: FOCUS_RING_WIDTH,
       borderColor: border,
     },
     reciterCardFocused: {
@@ -135,6 +138,7 @@ const ReciterCard = ({
   const isVeryWide = width >= 2800;
   const isWide = width >= 2200 && width < 2800;
   const isMedium = width >= 1600 && width < 2200;
+  const { caption } = getTvTypeScale(width);
 
   // Check if this reciter is in recently played
   const isRecentlyPlayed = recentlyPlayed.some(
@@ -153,6 +157,7 @@ const ReciterCard = ({
         isVeryWide,
         isWide,
         isMedium,
+        caption,
       ),
     [
       isRTL,
@@ -165,6 +170,7 @@ const ReciterCard = ({
       isVeryWide,
       isWide,
       isMedium,
+      caption,
     ],
   );
 
@@ -229,7 +235,7 @@ const ReciterCard = ({
                   <Text
                     style={[
                       styles.reciterDesc,
-                      { marginEnd: 4, fontSize: 12, width: 'auto' },
+                      { marginEnd: 4, fontSize: caption, width: 'auto' },
                     ]}
                   >
                     {viewCount}
@@ -247,7 +253,7 @@ const ReciterCard = ({
                   <Text
                     style={[
                       styles.reciterDesc,
-                      { marginEnd: 4, fontSize: 12, width: 'auto' },
+                      { marginEnd: 4, fontSize: caption, width: 'auto' },
                     ]}
                   >
                     {favoriteCount}

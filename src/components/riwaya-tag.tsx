@@ -1,8 +1,9 @@
 import React, { memo } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
 
+import { getTvTypeScale } from '../constants/tv-scale';
 import { Riwaya } from '../types';
 
 type RiwayaTagProps = {
@@ -16,6 +17,8 @@ type RiwayaTagConfig = {
 
 const RiwayaTag = ({ riwaya }: RiwayaTagProps) => {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const { caption } = getTvTypeScale(width);
 
   const RIWAYA_TAG: Record<Riwaya, RiwayaTagConfig> = {
     [Riwaya.HAFS_A_ASIM]: {
@@ -85,7 +88,7 @@ const RiwayaTag = ({ riwaya }: RiwayaTagProps) => {
       accessibilityRole="text"
       accessibilityLabel={`Riwaya ${label}`}
     >
-      <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>
+      <Text style={{ color: '#fff', fontSize: caption, fontWeight: '600' }}>
         {label}
       </Text>
     </View>

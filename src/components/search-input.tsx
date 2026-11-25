@@ -10,9 +10,11 @@ import {
   colorPrimaryDark,
   colorPrimaryLight,
   colorPrimaryTint,
+  FOCUS_RING_WIDTH,
   focusScale,
 } from '../constants/interaction-colors';
 import { getThemeColors } from '../constants/theme';
+import { getTvTypeScale } from '../constants/tv-scale';
 
 type SearchInputProps = {
   value: string;
@@ -36,6 +38,7 @@ const SearchInput = ({
 
   const isVeryWide = width >= 2800;
   const isWide = width >= 2200;
+  const { title: searchFontSize } = getTvTypeScale(width);
 
   const { cardBg, textPrimary, border } = getThemeColors(isDark);
 
@@ -55,14 +58,14 @@ const SearchInput = ({
           paddingVertical: isVeryWide ? 16 : isWide ? 14 : 12,
           paddingHorizontal: isVeryWide ? 16 : isWide ? 14 : 12,
           borderRadius: 8,
-          fontSize: 16,
+          fontSize: searchFontSize,
         },
         searchInputContainer: {
           flexDirection: 'row',
           alignItems: 'center',
           backgroundColor: cardBg,
           borderRadius: 8,
-          borderWidth: 2,
+          borderWidth: FOCUS_RING_WIDTH,
           borderColor: border,
           paddingHorizontal: 8,
           width: `${100 / focusScale}%`,
@@ -75,12 +78,17 @@ const SearchInput = ({
         searchInputFocused: {
           backgroundColor: isDark ? colorPrimaryDark : colorPrimaryTint,
           borderColor: colorPrimary,
-          borderWidth: 3,
-          marginVertical: 4,
+          // Border width and margins stay fixed between states so focus
+          // never reflows the field. Depth comes from the shadow instead.
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.2,
+          shadowRadius: 6,
+          elevation: 3,
           transform: [{ scale: focusScale }],
         },
       }),
-    [isDark, isVeryWide, isWide, cardBg, textPrimary, border],
+    [isDark, isVeryWide, isWide, cardBg, textPrimary, border, searchFontSize],
   );
 
   return (

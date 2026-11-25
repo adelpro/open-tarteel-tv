@@ -7,9 +7,11 @@ import {
   colorPrimary,
   colorPrimaryDark,
   colorPrimaryTint,
+  FOCUS_RING_WIDTH,
   focusScale,
 } from '../constants/interaction-colors';
 import { getThemeColors } from '../constants/theme';
+import { getTvTypeScale } from '../constants/tv-scale';
 import { useSettings } from '../context/settings.context';
 
 type FilterChipProps = {
@@ -24,6 +26,7 @@ const FilterChip = ({ label, selected, onPress }: FilterChipProps) => {
   const { width } = useWindowDimensions();
   const isVeryWide = width >= 2800;
   const isWide = width >= 2200 && width < 2800;
+  const { chip: chipFontSize, minTarget } = getTvTypeScale(width);
 
   const styles = StyleSheet.create({
     filterChip: {
@@ -31,19 +34,22 @@ const FilterChip = ({ label, selected, onPress }: FilterChipProps) => {
       paddingVertical: isVeryWide ? 8 : isWide ? 6 : 6,
       paddingHorizontal: isVeryWide ? 16 : isWide ? 14 : 12,
       borderRadius: 6,
-      borderWidth: 2,
+      borderWidth: FOCUS_RING_WIDTH,
       borderColor: border,
+      minHeight: minTarget,
+      justifyContent: 'center',
       margin: 2,
       marginRight: 8,
       marginBottom: 4,
     },
     filterChipText: {
       color: textPrimary,
-      fontSize: 14,
+      fontSize: chipFontSize,
       fontWeight: '600',
     },
     filterChipTextSelected: {
-      color: '#fff',
+      // #111 on #0190dd is 5.43:1; white on that blue is only 3.48:1.
+      color: '#111',
     },
     filterChipFocused: {
       backgroundColor: isDark ? colorPrimaryDark : colorPrimaryTint,

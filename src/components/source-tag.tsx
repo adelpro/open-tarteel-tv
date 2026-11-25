@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
-import { Text, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 
+import { getTvTypeScale } from '../constants/tv-scale';
 import { LinkSource } from '../types';
 
 type SourceTagProps = {
@@ -13,6 +14,9 @@ type SourceTagConfig = {
 };
 
 const SourceTag = ({ source }: SourceTagProps) => {
+  const { width } = useWindowDimensions();
+  const { caption } = getTvTypeScale(width);
+
   const SOURCE_TAG: Record<LinkSource, SourceTagConfig> = {
     [LinkSource.MP3QURAN]: {
       label: LinkSource.MP3QURAN,
@@ -50,7 +54,7 @@ const SourceTag = ({ source }: SourceTagProps) => {
       accessibilityRole="text"
       accessibilityLabel={`Source ${label}`}
     >
-      <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>
+      <Text style={{ color: '#fff', fontSize: caption, fontWeight: '600' }}>
         {label}
       </Text>
     </View>
