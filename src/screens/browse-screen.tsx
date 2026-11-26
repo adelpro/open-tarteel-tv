@@ -39,6 +39,8 @@ import { useReciterGridLayout } from '../hooks/use-reciter-grid-layout';
 import { useRecitersLoader } from '../hooks/use-reciters-loader';
 import { useViewCounts } from '../hooks/use-view-counts';
 import { Reciter, Riwaya } from '../types';
+import { resolveBrowseFocusRow } from '../utils/browse-grid-focus';
+import { toFiniteGridRow } from '../utils/home-grid-focus';
 import {
   getVirtualGridRowContainerStyle,
   getVirtualGridRowHeight,
@@ -115,6 +117,8 @@ export default function BrowseScreen() {
     initialRiwaya,
   );
   const [selectedLetter, setSelectedLetter] = useState<string>('all');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const wasSearchFocusedRef = useRef(false);
   const debouncedQuery = useDebouncedValue(searchQuery, 150);
 
   useEffect(() => {
@@ -198,6 +202,25 @@ export default function BrowseScreen() {
   const gridRef = useRef<SpatialNavigationVirtualizedListRef>(null!);
   const reciterCount = filteredReciters.length;
 
+  // A filter change can unregister the focused virtual node. Clamp and refocus
+  // so DPAD never lands on the header or on nothing.
+  useEffect(() => {
+    if (reciterCount === 0) return;
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    const justLeftSearch = wasSearchFocusedRef.current && !searchFocused;
+    const row = resolveBrowseFocusRow({
+      searchFocused,
+      justLeftSearch,
+      itemCount: reciterCount,
+      currentIndex: toFiniteGridRow(grid.currentlyFocusedItemIndex),
+    });
+    wasSearchFocusedRef.current = searchFocused;
+
+    if (row !== null) grid.focus(row);
+  }, [reciterCount, searchFocused]);
+
   const handleReciterPress = useCallback(
     (reciter: Reciter) => {
       navigation.navigate('Player', { reciter });
@@ -238,6 +261,7 @@ export default function BrowseScreen() {
         <SearchInput
           value={searchQuery}
           onChangeText={setSearchQuery}
+          onFocusChange={setSearchFocused}
           isDark={isDark}
         />
         <SectionFilters

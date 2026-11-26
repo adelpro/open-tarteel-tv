@@ -10,6 +10,8 @@ type HomeShelvesInput = {
   recentlyPlayed: Reciter[];
   mostViewed: Reciter[];
   myFavorites: Reciter[];
+  /** Home shows a short favorites rail; the Favorites screen shows all of them. */
+  favoritesLimit?: number;
 };
 
 function limitUnique(reciters: Reciter[], limit: number): Reciter[] {
@@ -43,7 +45,7 @@ export function buildHomeShelves(input: HomeShelvesInput): HomeShelf[] {
     {
       id: 'favorites',
       titleKey: 'my_favorites',
-      reciters: limitUnique(input.myFavorites, 10),
+      reciters: limitUnique(input.myFavorites, input.favoritesLimit ?? 10),
     },
   ];
 

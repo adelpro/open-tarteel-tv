@@ -115,6 +115,7 @@ export default function FavoritesScreen() {
         recentlyPlayed: [],
         mostViewed: [],
         myFavorites: myFavoritedReciters,
+        favoritesLimit: myFavoritedReciters.length,
       }),
     [myFavoritedReciters],
   );

@@ -73,6 +73,18 @@ describe('buildHomeShelves', () => {
     ).toEqual([]);
   });
 
+  it('can keep the full favorites list when a larger limit is requested', () => {
+    const shelves = buildHomeShelves({
+      recentlyPlayed: [],
+      mostViewed: [],
+      myFavorites: makeReciters(12),
+      favoritesLimit: 12,
+    });
+
+    const favoritesShelf = shelves.find((shelf) => shelf.id === 'favorites');
+    expect(favoritesShelf?.reciters).toHaveLength(12);
+  });
+
   it('does not repeat a reciter id inside one shelf', () => {
     const duplicate = makeReciter('1');
     const shelves = buildHomeShelves({
