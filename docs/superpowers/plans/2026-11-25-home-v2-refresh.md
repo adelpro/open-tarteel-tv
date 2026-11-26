@@ -38,9 +38,11 @@ Visual checkpoint 1: one brand lockup; readable chips, tags and search; focus cl
 ### Task 1: Remove the duplicate native header
 
 **Files:**
+
 - Modify: `src/navigation/app-navigator.tsx:126-139`
 
 **Interfaces:**
+
 - Produces: Home and Search routes render without the native stack header; `BrandHeader` remains the only brand lockup.
 
 - [ ] **Step 1: Hide the stack header for Home and Search**
@@ -62,17 +64,20 @@ git commit -m "feat(home-v2): remove duplicate native header on Home"
 ### Task 2: Add TV type and focus tokens
 
 **Files:**
+
 - Create: `src/constants/tv-scale.ts`
 - Create: `src/constants/tv-scale.test.ts`
 - Modify: `src/constants/interaction-colors.ts`
 
 **Interfaces:**
+
 - Produces: `getTvTypeScale(width: number): TvTypeScale` where `TvTypeScale = { display, title, body, caption, chip, minTarget }` (all numbers except `minTarget` is a number).
 - Produces: `FOCUS_RING_WIDTH: number` in `src/constants/interaction-colors.ts`, value `3`.
 
 - [ ] **Step 1: Write failing tests for the breakpoints**
 
 `src/constants/tv-scale.test.ts` must assert:
+
 - width 1280 returns `{ display: 26, title: 22, body: 18, caption: 15, chip: 18, minTarget: 48 }`
 - width 1920 returns `body >= 20` and `minTarget >= 48`
 - width 2560 returns `body >= 22` and `minTarget >= 56`
@@ -107,9 +112,11 @@ git commit -m "feat(home-v2): add TV type scale and focus ring tokens"
 ### Task 3: Apply tokens to Home controls
 
 **Files:**
+
 - Modify: `src/components/filter-chip.tsx`, `src/components/search-input.tsx`, `src/components/riwaya-tag.tsx`, `src/components/source-tag.tsx`, `src/components/brand-header.tsx`, `src/components/reciter-card.tsx`, `src/components/section-featured.tsx`
 
 **Interfaces:**
+
 - Consumes: `getTvTypeScale(width)`, `FOCUS_RING_WIDTH` from Tasks 2.
 
 - [ ] **Step 1: Apply the type scale**
@@ -149,16 +156,19 @@ Visual checkpoint 2: shelves first, grid below, no empty rails, focus lands on a
 ### Task 4: Shelf selection helper
 
 **Files:**
+
 - Create: `src/utils/home-shelves.ts`
 - Create: `src/utils/home-shelves.test.ts`
 
 **Interfaces:**
+
 - Produces: `buildHomeShelves(input: { recentlyPlayed: Reciter[]; mostViewed: Reciter[]; myFavorites: Reciter[] }): HomeShelf[]` where `HomeShelf = { id: 'continue' | 'popular' | 'favorites'; titleKey: string; reciters: Reciter[] }`.
 - Consumes: `Reciter` from `src/types`.
 
 - [ ] **Step 1: Write failing tests**
 
 `src/utils/home-shelves.test.ts` must assert:
+
 - `continue` contains at most the first 4 `recentlyPlayed` reciters
 - `popular` contains at most the first 10 `mostViewed` reciters
 - a shelf with zero reciters is absent from the result
@@ -189,12 +199,14 @@ git commit -m "feat(home-v2): add pure home shelf selection helper"
 ### Task 5: Render shelves and hide empty rails
 
 **Files:**
+
 - Modify: `src/components/section-featured.tsx`
 - Modify: `src/components/home-header.tsx`
 - Modify: `src/screens/home-screen.tsx`
 - Modify: `src/locales/en.json`, `src/locales/ar.json`
 
 **Interfaces:**
+
 - Consumes: `buildHomeShelves` from Task 4.
 - Produces: `HomeHeader` props `continueListeningReciters`, `popularReciters`, `myFavoritedReciters`, `reciterCount`; `SectionFeatured` gains `preferredFocus?: boolean` (default `false`).
 
@@ -243,17 +255,20 @@ Visual checkpoint 3: one DPAD CENTER from Home search opens Browse; letter chips
 ### Task 6: Split letter chips by script
 
 **Files:**
+
 - Create: `src/utils/letter-script.ts`
 - Create: `src/utils/letter-script.test.ts`
 - Modify: `src/components/section-letter-filter.tsx`
 
 **Interfaces:**
+
 - Produces: `filterLettersByScript(letters: string[], script: 'ar' | 'en'): string[]`.
 - Produces: `SectionLetterFilter` gains `script: 'ar' | 'en'` prop.
 
 - [ ] **Step 1: Write failing tests**
 
 `filterLettersByScript` must:
+
 - return only Arabic-range letters (`\u0600-\u06FF`) for `script === 'ar'`
 - return only ASCII `A-Z` for `script === 'en'`
 - return `[]` for an empty input
@@ -283,12 +298,14 @@ git commit -m "feat(home-v2): split letter filters by script"
 ### Task 7: Browse screen and navigation
 
 **Files:**
+
 - Create: `src/screens/browse-screen.tsx`
 - Modify: `src/navigation/app-navigator.tsx`
 - Modify: `src/components/search-input.tsx`
 - Modify: `src/components/section-top-nav.tsx`
 
 **Interfaces:**
+
 - Consumes: `filterLettersByScript`, `SectionFilters`, `SectionLetterFilter`, `ReciterCard`, `SpatialNavigationVirtualizedGrid`.
 - Produces: route `Browse` with optional params `{ q?: string; riwaya?: string }`.
 
@@ -329,6 +346,7 @@ Visual checkpoint 4: a focused card reveals metadata; Favorites holds the rails 
 ### Task 8: Detail-on-focus and Favorites screen
 
 **Files:**
+
 - Create: `src/screens/favorites-screen.tsx`
 - Create: `src/components/reciter-detail.tsx`
 - Modify: `src/components/reciter-card.tsx`
@@ -338,6 +356,7 @@ Visual checkpoint 4: a focused card reveals metadata; Favorites holds the rails 
 - Modify: `src/components/section-top-nav.tsx`
 
 **Interfaces:**
+
 - Consumes: `Reciter`, `useFavorites`, `buildHomeShelves`.
 - Produces: `ReciterCard` gains `onFocusReciter?: (reciter: Reciter) => void`; `SectionFeatured` forwards it; `HomeHeader` gains `onFocusReciter`.
 

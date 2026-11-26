@@ -33,6 +33,8 @@ type ReciterCardProps = {
   onPress: (reciter: Reciter) => void;
   /** Fired when spatial navigation focuses this card (used to track grid focus). */
   onFocus?: () => void;
+  /** Realtime detail feed for shelf cards; `null` means focus left. */
+  onFocusReciter?: (reciter: Reciter | null) => void;
   viewCount?: number;
   favoriteCount?: number;
 };
@@ -133,6 +135,7 @@ const ReciterCard = ({
   preferredFocus = false,
   onPress,
   onFocus,
+  onFocusReciter,
   viewCount,
   favoriteCount,
 }: ReciterCardProps) => {
@@ -185,7 +188,10 @@ const ReciterCard = ({
   const badgeIconSize = Math.round(caption * 0.9);
   return (
     <SpatialNavigationFocusableView
-      onFocus={onFocus}
+      onFocus={() => {
+        onFocus?.();
+        onFocusReciter?.(reciter);
+      }}
       onSelect={() => onPress(reciter)}
     >
       {({ isFocused }) => {

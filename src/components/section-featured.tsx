@@ -21,6 +21,7 @@ type FeaturedSectionProps = {
   onReciterPress: (reciter: Reciter) => void;
   textPrimary: string;
   preferredFocus?: boolean;
+  onFocusReciter?: (reciter: Reciter | null) => void;
 };
 
 function createStyles(
@@ -65,6 +66,7 @@ const SectionFeatured = ({
   onReciterPress,
   textPrimary,
   preferredFocus = false,
+  onFocusReciter,
 }: FeaturedSectionProps) => {
   const { itemHeight } = useItemHeight();
   const { width } = useWindowDimensions();
@@ -101,6 +103,7 @@ const SectionFeatured = ({
                   key={`${title}-${reciter.id}-${index}`}
                   reciter={reciter}
                   preferredFocus={preferredFocus && index === 0}
+                  onFocusReciter={onFocusReciter}
                   onPress={onReciterPress}
                   viewCount={viewCounts[String(reciter.id)]}
                   favoriteCount={favoriteCounts[String(reciter.id)]}

@@ -38,6 +38,15 @@ const SectionTopNav = ({ isRTL, isDark }: TopNavigationProps) => {
       accessibilityRole="button"
     />,
     <MenuButton
+      key="favorites"
+      label={t('favorites')}
+      iconName="heart-outline"
+      onPress={() => navigation.navigate('Favorites')}
+      isDark={isDark}
+      accessibilityLabel={t('favorites')}
+      accessibilityRole="button"
+    />,
+    <MenuButton
       key="about"
       label={t('About')}
       iconName="information-circle-outline"

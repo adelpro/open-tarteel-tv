@@ -27,6 +27,7 @@ import BrandHeader from '../components/brand-header';
 import EmptyState from '../components/empty-state';
 import HomeHeader from '../components/home-header';
 import ReciterCard from '../components/reciter-card';
+import ReciterDetail from '../components/reciter-detail';
 import RetryButton from '../components/retry-button';
 import SectionTopNav from '../components/section-top-nav';
 import { colorPrimary } from '../constants/interaction-colors';
@@ -120,6 +121,13 @@ function createStyles(
       marginTop: 20,
       marginBottom: 12,
     },
+    detailOverlay: {
+      position: 'absolute',
+      bottom: 16,
+      end: 16,
+      width: 380,
+      zIndex: 3,
+    },
   });
 }
 
@@ -170,6 +178,7 @@ export default function HomeScreen() {
   const [selectedRiwaya, setSelectedRiwaya] = useState<Riwaya | 'all'>('all');
   const [selectedLetter, setSelectedLetter] = useState<string>('all');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [focusedReciter, setFocusedReciter] = useState<Reciter | null>(null);
   // Measured by HomeHeader and used as the virtualized grid's header size.
   const [headerHeight, setHeaderHeight] = useState<number | null>(null);
   // The library's ref prop is typed as a non-nullable RefObject even though
@@ -242,6 +251,11 @@ export default function HomeScreen() {
   const handleOpenBrowse = useCallback(() => {
     navigation.navigate('Browse');
   }, [navigation]);
+
+  const handleSearchFocusChange = useCallback((focused: boolean) => {
+    if (focused) setFocusedReciter(null);
+    setSearchFocused(focused);
+  }, []);
 
   const mostViewedReciters = useMemo<Reciter[]>(() => {
     if (reciters.length === 0) {
@@ -453,7 +467,7 @@ export default function HomeScreen() {
     <HomeHeader
       searchQuery={searchQuery}
       onSearchQueryChange={setSearchQuery}
-      onSearchFocusChange={setSearchFocused}
+      onSearchFocusChange={handleSearchFocusChange}
       isDark={isDark}
       isRTL={isRTL}
       continueListeningReciters={recentlyPlayedReciters.slice(0, 4)}
@@ -470,6 +484,7 @@ export default function HomeScreen() {
       onHeight={setHeaderHeight}
       onOpenFilters={handleOpenBrowse}
       onOpenBrowse={handleOpenBrowse}
+      onFocusReciter={setFocusedReciter}
     />
   );
 
@@ -509,6 +524,7 @@ export default function HomeScreen() {
                       onFocus={() => {
                         liveFocusedCardRef.current = index;
                       }}
+                      onFocusReciter={setFocusedReciter}
                       viewCount={viewCounts[item.id.toString()]}
                       favoriteCount={favoriteCounts[item.id.toString()]}
                     />
@@ -521,6 +537,15 @@ export default function HomeScreen() {
               />
             </View>
           )}
+        </View>
+      )}
+      {focusedReciter && (
+        <View style={styles.detailOverlay} pointerEvents="box-none">
+          <ReciterDetail
+            reciter={focusedReciter}
+            isRTL={isRTL}
+            isDark={isDark}
+          />
         </View>
       )}
     </View>

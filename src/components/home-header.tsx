@@ -34,6 +34,7 @@ type HomeHeaderProps = {
   onHeight: (height: number) => void;
   onOpenFilters?: () => void;
   onOpenBrowse?: () => void;
+  onFocusReciter?: (reciter: Reciter | null) => void;
 };
 
 function createStyles(
@@ -86,6 +87,7 @@ export default function HomeHeader({
   onHeight,
   onOpenFilters,
   onOpenBrowse,
+  onFocusReciter,
 }: HomeHeaderProps) {
   const { t } = useTranslation();
 
@@ -147,6 +149,7 @@ export default function HomeHeader({
           onReciterPress={onReciterPress}
           textPrimary={textPrimary}
           preferredFocus={index === 0}
+          onFocusReciter={onFocusReciter}
         />
       ))}
 
