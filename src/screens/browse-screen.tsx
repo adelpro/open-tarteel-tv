@@ -60,7 +60,11 @@ function createStyles(
 ) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: bg, padding: 20 },
-    controls: { height: controlsHeight, marginBottom: 12 },
+    // The library's ScrollView forces `flex: 1`, which ignores a height set on
+    // it directly. A sized wrapper gives the filter stack real vertical room
+    // while the inner scroll view still handles remote scrolling.
+    controlsBox: { height: controlsHeight, flexShrink: 0, marginBottom: 12 },
+    controls: { flex: 1 },
     gridViewport: { flex: 1, overflow: 'hidden' },
     title: {
       color: textPrimary,
@@ -132,7 +136,7 @@ export default function BrowseScreen() {
 
   const { bg, textPrimary, errorPrimary } = getThemeColors(isDark);
   const { title: titleFontSize } = getTvTypeScale(width);
-  const controlsHeight = Math.round(height * 0.55);
+  const controlsHeight = Math.round(height * 0.65);
   const styles = useMemo(
     () => createStyles(bg, textPrimary, titleFontSize, controlsHeight),
     [bg, textPrimary, titleFontSize, controlsHeight],
@@ -257,31 +261,36 @@ export default function BrowseScreen() {
   return (
     <View style={styles.container}>
       {sourceWarning}
-      <SpatialNavigationScrollView style={styles.controls} offsetFromStart={20}>
-        <SearchInput
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          onFocusChange={setSearchFocused}
-          isDark={isDark}
-        />
-        <SectionFilters
-          selectedRiwaya={selectedRiwaya}
-          onSelectRiwaya={setSelectedRiwaya}
-          isRTL={isRTL}
-        />
-        <SectionLetterFilter
-          letters={letters}
-          selectedLetter={selectedLetter}
-          onSelectLetter={(letter) =>
-            setSelectedLetter(selectedLetter === letter ? 'all' : letter)
-          }
-          isRTL={isRTL}
-          script={script}
-        />
-        <Text style={styles.title}>
-          {t('reciters')} ({reciterCount})
-        </Text>
-      </SpatialNavigationScrollView>
+      <View style={styles.controlsBox}>
+        <SpatialNavigationScrollView
+          style={styles.controls}
+          offsetFromStart={20}
+        >
+          <SearchInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onFocusChange={setSearchFocused}
+            isDark={isDark}
+          />
+          <SectionFilters
+            selectedRiwaya={selectedRiwaya}
+            onSelectRiwaya={setSelectedRiwaya}
+            isRTL={isRTL}
+          />
+          <SectionLetterFilter
+            letters={letters}
+            selectedLetter={selectedLetter}
+            onSelectLetter={(letter) =>
+              setSelectedLetter(selectedLetter === letter ? 'all' : letter)
+            }
+            isRTL={isRTL}
+            script={script}
+          />
+          <Text style={styles.title}>
+            {t('reciters')} ({reciterCount})
+          </Text>
+        </SpatialNavigationScrollView>
+      </View>
 
       {reciterCount > 0 ? (
         <View style={styles.gridViewport}>
