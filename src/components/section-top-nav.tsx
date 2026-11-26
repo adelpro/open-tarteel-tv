@@ -5,7 +5,6 @@ import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { SpatialNavigationView } from 'react-tv-space-navigation';
 
-import LanguageSwitch from './language-switch';
 import MenuButton from './menu-button';
 
 type TopNavigationProps = {
@@ -47,36 +46,12 @@ const SectionTopNav = ({ isRTL, isDark }: TopNavigationProps) => {
       accessibilityRole="button"
     />,
     <MenuButton
-      key="about"
-      label={t('About')}
-      iconName="information-circle-outline"
-      onPress={() => navigation.navigate('About')}
+      key="more"
+      label={t('more')}
+      iconName="ellipsis-horizontal"
+      onPress={() => navigation.navigate('More')}
       isDark={isDark}
-      accessibilityLabel={t('About')}
-      accessibilityRole="button"
-    />,
-    <MenuButton
-      key="privacy"
-      label={t('Privacy')}
-      iconName="shield-checkmark-outline"
-      onPress={() => navigation.navigate('Privacy')}
-      isDark={isDark}
-      accessibilityLabel={t('Privacy')}
-      accessibilityRole="button"
-    />,
-    <MenuButton
-      key="settings"
-      label={t('settings')}
-      iconName="settings-outline"
-      onPress={() => navigation.navigate('Settings')}
-      isDark={isDark}
-      accessibilityLabel={t('settings')}
-      accessibilityRole="button"
-    />,
-    <LanguageSwitch
-      key="lang"
-      isDark={isDark}
-      accessibilityLabel={t('change_language')}
+      accessibilityLabel={t('more')}
       accessibilityRole="button"
     />,
   ];

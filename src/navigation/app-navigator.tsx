@@ -22,6 +22,7 @@ import AboutScreen from '../screens/about-screen';
 import BrowseScreen from '../screens/browse-screen';
 import FavoritesScreen from '../screens/favorites-screen';
 import HomeScreen from '../screens/home-screen';
+import MoreScreen from '../screens/more-screen';
 import PlayerScreen from '../screens/player-screen';
 import PrivacyScreen from '../screens/privacy-screen';
 import SettingsScreen from '../screens/settings-screen';
@@ -158,6 +159,11 @@ export default function AppNavigator() {
             name="Player"
             component={PlayerScreen}
             options={{ title: t('quran_player') }}
+          />
+          <Stack.Screen
+            name="More"
+            component={MoreScreen}
+            options={{ title: t('more') }}
           />
           <Stack.Screen
             name="About"
