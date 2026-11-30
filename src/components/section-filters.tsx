@@ -2,7 +2,10 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
-import { SpatialNavigationView } from 'react-tv-space-navigation';
+import {
+  SpatialNavigationScrollView,
+  SpatialNavigationView,
+} from 'react-tv-space-navigation';
 
 import FilterChip from './filter-chip';
 import { Riwaya } from '../types';
@@ -55,34 +58,35 @@ const SectionFilters = ({
   const { t } = useTranslation();
 
   const styles = StyleSheet.create({
-    // Same wrapped layout as the letter filter: all chips stay on screen and
-    // remain direct focusable children of the header's navigation tree.
+    // One row, scrolled horizontally. Wrapped rows confuse vertical focus
+    // traversal between the search field and the chip rows.
     filterRow: {
       direction: isRTL ? 'rtl' : 'ltr',
       flexDirection: 'row',
       alignItems: 'center',
-      flexWrap: 'wrap',
-      marginVertical: 4,
+      paddingVertical: 4,
       paddingHorizontal: 20,
     },
   });
 
   return (
-    <SpatialNavigationView direction="horizontal" style={styles.filterRow}>
-      <FilterChip
-        label={t('filter_all')}
-        selected={selectedRiwaya === 'all'}
-        onPress={() => onSelectRiwaya('all')}
-      />
-      {RIWAYA_FILTER_VALUES.map((riwaya) => (
+    <SpatialNavigationScrollView horizontal offsetFromStart={20}>
+      <SpatialNavigationView direction="horizontal" style={styles.filterRow}>
         <FilterChip
-          key={riwaya}
-          label={t(RIWAYA_LABEL_KEYS[riwaya])}
-          selected={selectedRiwaya === riwaya}
-          onPress={() => onSelectRiwaya(riwaya)}
+          label={t('filter_all')}
+          selected={selectedRiwaya === 'all'}
+          onPress={() => onSelectRiwaya('all')}
         />
-      ))}
-    </SpatialNavigationView>
+        {RIWAYA_FILTER_VALUES.map((riwaya) => (
+          <FilterChip
+            key={riwaya}
+            label={t(RIWAYA_LABEL_KEYS[riwaya])}
+            selected={selectedRiwaya === riwaya}
+            onPress={() => onSelectRiwaya(riwaya)}
+          />
+        ))}
+      </SpatialNavigationView>
+    </SpatialNavigationScrollView>
   );
 };
 
