@@ -22,11 +22,16 @@ import { getThemeColors } from '../constants/theme';
 
 type LanguageSwitchProps = {
   isDark: boolean;
+  wide?: boolean;
 } & Omit<PressableProps, 'onPress'>;
 
 const LANGUAGE_KEY = 'app_language';
 
-const LanguageSwitch = ({ isDark, ...pressableProps }: LanguageSwitchProps) => {
+const LanguageSwitch = ({
+  isDark,
+  wide = false,
+  ...pressableProps
+}: LanguageSwitchProps) => {
   const { t, i18n } = useTranslation();
   const [currentLang, setCurrentLang] = useState(i18n.language);
 
@@ -37,10 +42,10 @@ const LanguageSwitch = ({ isDark, ...pressableProps }: LanguageSwitchProps) => {
   const styles = StyleSheet.create({
     menuButton: {
       backgroundColor: cardBg,
-      height: 50,
-      width: 120,
+      height: wide ? 56 : 50,
+      width: wide ? 220 : 120,
       paddingVertical: 5,
-      paddingHorizontal: 10,
+      paddingHorizontal: wide ? 20 : 10,
       borderRadius: 8,
       borderWidth: 2,
       borderColor: border,

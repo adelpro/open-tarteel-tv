@@ -28,6 +28,8 @@ type MenuButtonProps = {
   onPress: () => void;
   isDark: boolean;
   focusRef?: Ref<SpatialNavigationNodeRef>;
+  /** Roomier row used by the More list, without growing the top bar. */
+  wide?: boolean;
 } & Omit<PressableProps, 'onPress'>;
 
 const MenuButton = ({
@@ -36,6 +38,7 @@ const MenuButton = ({
   onPress,
   isDark,
   focusRef,
+  wide = false,
   ...pressableProps
 }: MenuButtonProps) => {
   const { textPrimary, cardBg, border, focusBg } = getThemeColors(isDark);
@@ -51,17 +54,17 @@ const MenuButton = ({
     },
     menuButton: {
       backgroundColor: cardBg,
-      height: 50,
-      width: 120,
+      height: wide ? 56 : 50,
+      width: wide ? 220 : 120,
       paddingVertical: 5,
-      paddingHorizontal: 10,
+      paddingHorizontal: wide ? 20 : 10,
       borderRadius: 8,
       borderWidth: 2,
       borderColor: border,
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
+      gap: wide ? 12 : 8,
     },
     menuButtonFocused: {
       backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,

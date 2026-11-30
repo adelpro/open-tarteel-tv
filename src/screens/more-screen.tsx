@@ -30,6 +30,7 @@ export default function MoreScreen() {
       <SpatialNavigationScrollView offsetFromStart={20}>
         <SpatialNavigationView direction="vertical" style={styles.rows}>
           <MenuButton
+            wide
             label={t('settings')}
             iconName="settings-outline"
             onPress={() => navigation.navigate('Settings')}
@@ -37,6 +38,7 @@ export default function MoreScreen() {
             accessibilityRole="button"
           />
           <MenuButton
+            wide
             label={t('About')}
             iconName="information-circle-outline"
             onPress={() => navigation.navigate('About')}
@@ -44,13 +46,14 @@ export default function MoreScreen() {
             accessibilityRole="button"
           />
           <MenuButton
+            wide
             label={t('Privacy')}
             iconName="shield-checkmark-outline"
             onPress={() => navigation.navigate('Privacy')}
             isDark={isDark}
             accessibilityRole="button"
           />
-          <LanguageSwitch isDark={isDark} accessibilityRole="button" />
+          <LanguageSwitch wide isDark={isDark} accessibilityRole="button" />
         </SpatialNavigationView>
       </SpatialNavigationScrollView>
     </View>
