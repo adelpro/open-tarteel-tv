@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type Ref, useMemo } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -9,7 +9,10 @@ import {
 
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { SpatialNavigationFocusableView } from 'react-tv-space-navigation';
+import {
+  SpatialNavigationFocusableView,
+  type SpatialNavigationNodeRef,
+} from 'react-tv-space-navigation';
 
 import { Reciter, Riwaya } from '../types';
 import RiwayaTag from './riwaya-tag';
@@ -37,6 +40,7 @@ type ReciterCardProps = {
   onFocusReciter?: (reciter: Reciter | null) => void;
   viewCount?: number;
   favoriteCount?: number;
+  focusRef?: Ref<SpatialNavigationNodeRef>;
 };
 
 const RIWAYA_LABEL: Record<Riwaya, string> = {
@@ -138,6 +142,7 @@ const ReciterCard = ({
   onFocusReciter,
   viewCount,
   favoriteCount,
+  focusRef,
 }: ReciterCardProps) => {
   const { itemHeight } = useItemHeight();
   const { i18n, t } = useTranslation();
@@ -188,6 +193,7 @@ const ReciterCard = ({
   const badgeIconSize = Math.round(caption * 0.9);
   return (
     <SpatialNavigationFocusableView
+      ref={focusRef}
       onFocus={() => {
         onFocus?.();
         onFocusReciter?.(reciter);

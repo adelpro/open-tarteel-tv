@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, type Ref } from 'react';
 import {
   Pressable,
   PressableProps,
@@ -8,7 +8,10 @@ import {
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { SpatialNavigationFocusableView } from 'react-tv-space-navigation';
+import {
+  SpatialNavigationFocusableView,
+  type SpatialNavigationNodeRef,
+} from 'react-tv-space-navigation';
 
 import {
   colorPrimary,
@@ -24,6 +27,7 @@ type MenuButtonProps = {
   iconName?: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
   isDark: boolean;
+  focusRef?: Ref<SpatialNavigationNodeRef>;
 } & Omit<PressableProps, 'onPress'>;
 
 const MenuButton = ({
@@ -31,6 +35,7 @@ const MenuButton = ({
   iconName,
   onPress,
   isDark,
+  focusRef,
   ...pressableProps
 }: MenuButtonProps) => {
   const { textPrimary, cardBg, border, focusBg } = getThemeColors(isDark);
@@ -91,7 +96,7 @@ const MenuButton = ({
   });
 
   return (
-    <SpatialNavigationFocusableView onSelect={onPress}>
+    <SpatialNavigationFocusableView ref={focusRef} onSelect={onPress}>
       {({ isFocused }) => (
         <Pressable
           style={[styles.menuButton, isFocused && styles.menuButtonFocused]}

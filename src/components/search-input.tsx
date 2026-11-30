@@ -1,9 +1,12 @@
-import React, { memo, useMemo, useRef, useState } from 'react';
+import React, { memo, type Ref, useMemo, useRef, useState } from 'react';
 import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { SpatialNavigationFocusableView } from 'react-tv-space-navigation';
+import {
+  SpatialNavigationFocusableView,
+  type SpatialNavigationNodeRef,
+} from 'react-tv-space-navigation';
 
 import {
   colorPrimary,
@@ -23,6 +26,7 @@ type SearchInputProps = {
   isDark: boolean;
   /** When provided, DPAD CENTER opens Browse instead of the soft keyboard. */
   onOpenBrowse?: () => void;
+  focusRef?: Ref<SpatialNavigationNodeRef>;
 };
 
 /** Focusable search input with TV remote navigation support. */
@@ -32,6 +36,7 @@ const SearchInput = ({
   onFocusChange,
   isDark,
   onOpenBrowse,
+  focusRef,
 }: SearchInputProps) => {
   const inputRef = useRef<TextInput>(null);
   const [textFocused, setTextFocused] = useState(false);
@@ -96,6 +101,7 @@ const SearchInput = ({
 
   return (
     <SpatialNavigationFocusableView
+      ref={focusRef}
       onSelect={() => {
         if (onOpenBrowse) {
           onOpenBrowse();

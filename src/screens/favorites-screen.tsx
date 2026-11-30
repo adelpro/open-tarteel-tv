@@ -10,7 +10,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { SpatialNavigationScrollView } from 'react-tv-space-navigation';
+import {
+  SpatialNavigationScrollView,
+  SpatialNavigationView,
+} from 'react-tv-space-navigation';
 
 import EmptyState from '../components/empty-state';
 import RetryButton from '../components/retry-button';
@@ -159,7 +162,7 @@ export default function FavoritesScreen() {
       <SpatialNavigationScrollView style={styles.header} offsetFromStart={20}>
         <Text style={styles.title}>{t('favorites')}</Text>
       </SpatialNavigationScrollView>
-      <View style={styles.shelves}>
+      <SpatialNavigationView direction="vertical" style={styles.shelves}>
         {hasShelves ? (
           <>
             {shelves.map((shelf, index) => (
@@ -196,7 +199,7 @@ export default function FavoritesScreen() {
             message={t('favorites_empty_message')}
           />
         )}
-      </View>
+      </SpatialNavigationView>
     </View>
   );
 }

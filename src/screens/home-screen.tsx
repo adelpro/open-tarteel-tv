@@ -184,6 +184,7 @@ export default function HomeScreen() {
   // The library's ref prop is typed as a non-nullable RefObject even though
   // React leaves it null until the grid mounts; every read below guards it.
   const gridRef = useRef<SpatialNavigationVirtualizedListRef>(null!);
+
   // Live card focus, reported by each card's spatial-navigation onFocus.
   const liveFocusedCardRef = useRef(0);
   // Focus index carried across a keyed grid remount. DPAD navigation never

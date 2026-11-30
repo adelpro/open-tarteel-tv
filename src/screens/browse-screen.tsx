@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import {
-  SpatialNavigationScrollView,
+  SpatialNavigationView,
   SpatialNavigationVirtualizedGrid,
   type SpatialNavigationVirtualizedListRef,
 } from 'react-tv-space-navigation';
@@ -259,38 +259,31 @@ export default function BrowseScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <SpatialNavigationView direction="vertical" style={styles.container}>
       {sourceWarning}
-      <View style={styles.controlsBox}>
-        <SpatialNavigationScrollView
-          style={styles.controls}
-          offsetFromStart={20}
-        >
-          <SearchInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            onFocusChange={setSearchFocused}
-            isDark={isDark}
-          />
-          <SectionFilters
-            selectedRiwaya={selectedRiwaya}
-            onSelectRiwaya={setSelectedRiwaya}
-            isRTL={isRTL}
-          />
-          <SectionLetterFilter
-            letters={letters}
-            selectedLetter={selectedLetter}
-            onSelectLetter={(letter) =>
-              setSelectedLetter(selectedLetter === letter ? 'all' : letter)
-            }
-            isRTL={isRTL}
-            script={script}
-          />
-          <Text style={styles.title}>
-            {t('reciters')} ({reciterCount})
-          </Text>
-        </SpatialNavigationScrollView>
-      </View>
+      <SearchInput
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        onFocusChange={setSearchFocused}
+        isDark={isDark}
+      />
+      <SectionFilters
+        selectedRiwaya={selectedRiwaya}
+        onSelectRiwaya={setSelectedRiwaya}
+        isRTL={isRTL}
+      />
+      <SectionLetterFilter
+        letters={letters}
+        selectedLetter={selectedLetter}
+        onSelectLetter={(letter) =>
+          setSelectedLetter(selectedLetter === letter ? 'all' : letter)
+        }
+        isRTL={isRTL}
+        script={script}
+      />
+      <Text style={styles.title}>
+        {t('reciters')} ({reciterCount})
+      </Text>
 
       {reciterCount > 0 ? (
         <View style={styles.gridViewport}>
@@ -320,6 +313,6 @@ export default function BrowseScreen() {
           message={t('No_Search_Results_Content')}
         />
       )}
-    </View>
+    </SpatialNavigationView>
   );
 }

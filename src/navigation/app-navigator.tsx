@@ -8,6 +8,7 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import {
+  DefaultFocus,
   SpatialNavigation,
   SpatialNavigationRoot,
 } from 'react-tv-space-navigation';
@@ -124,64 +125,66 @@ export default function AppNavigator() {
 
   return (
     <SpatialNavigationRoot>
-      <NavigationContainer ref={navigationRef} linking={linking}>
-        <Stack.Navigator
-          initialRouteName="Home"
-          screenOptions={{
-            headerStyle: { backgroundColor: isDark ? '#000' : '#fff' },
-            headerTintColor: isDark ? '#fff' : '#111',
-            headerTitleStyle: { fontWeight: 'bold' },
-            gestureEnabled: false,
-            animation: 'fade',
-          }}
-        >
-          <Stack.Screen
-            name="Home"
-            component={HomeScreen}
-            options={{ title: t('app_name'), headerShown: false }}
-          />
-          <Stack.Screen
-            name="Search"
-            component={HomeScreen}
-            options={{ title: t('search_title'), headerShown: false }}
-          />
-          <Stack.Screen
-            name="Browse"
-            component={BrowseScreen}
-            options={{ title: t('search_title') }}
-          />
-          <Stack.Screen
-            name="Favorites"
-            component={FavoritesScreen}
-            options={{ title: t('favorites'), headerShown: false }}
-          />
-          <Stack.Screen
-            name="Player"
-            component={PlayerScreen}
-            options={{ title: t('quran_player') }}
-          />
-          <Stack.Screen
-            name="More"
-            component={MoreScreen}
-            options={{ title: t('more') }}
-          />
-          <Stack.Screen
-            name="About"
-            component={AboutScreen}
-            options={{ title: t('about.about_title') }}
-          />
-          <Stack.Screen
-            name="Privacy"
-            component={PrivacyScreen}
-            options={{ title: t('privacy.title') }}
-          />
-          <Stack.Screen
-            name="Settings"
-            component={SettingsScreen}
-            options={{ title: t('settings') }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
+      <DefaultFocus>
+        <NavigationContainer ref={navigationRef} linking={linking}>
+          <Stack.Navigator
+            initialRouteName="Home"
+            screenOptions={{
+              headerStyle: { backgroundColor: isDark ? '#000' : '#fff' },
+              headerTintColor: isDark ? '#fff' : '#111',
+              headerTitleStyle: { fontWeight: 'bold' },
+              gestureEnabled: false,
+              animation: 'fade',
+            }}
+          >
+            <Stack.Screen
+              name="Home"
+              component={HomeScreen}
+              options={{ title: t('app_name'), headerShown: false }}
+            />
+            <Stack.Screen
+              name="Search"
+              component={HomeScreen}
+              options={{ title: t('search_title'), headerShown: false }}
+            />
+            <Stack.Screen
+              name="Browse"
+              component={BrowseScreen}
+              options={{ title: t('search_title') }}
+            />
+            <Stack.Screen
+              name="Favorites"
+              component={FavoritesScreen}
+              options={{ title: t('favorites'), headerShown: false }}
+            />
+            <Stack.Screen
+              name="Player"
+              component={PlayerScreen}
+              options={{ title: t('quran_player') }}
+            />
+            <Stack.Screen
+              name="More"
+              component={MoreScreen}
+              options={{ title: t('more') }}
+            />
+            <Stack.Screen
+              name="About"
+              component={AboutScreen}
+              options={{ title: t('about.about_title') }}
+            />
+            <Stack.Screen
+              name="Privacy"
+              component={PrivacyScreen}
+              options={{ title: t('privacy.title') }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{ title: t('settings') }}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </DefaultFocus>
     </SpatialNavigationRoot>
   );
 }

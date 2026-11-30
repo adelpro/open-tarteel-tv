@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { type Ref, useMemo } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import {
+  type SpatialNavigationNodeRef,
   SpatialNavigationScrollView,
   SpatialNavigationView,
 } from 'react-tv-space-navigation';
@@ -22,6 +23,7 @@ type FeaturedSectionProps = {
   textPrimary: string;
   preferredFocus?: boolean;
   onFocusReciter?: (reciter: Reciter | null) => void;
+  firstCardRef?: Ref<SpatialNavigationNodeRef>;
 };
 
 function createStyles(
@@ -67,6 +69,7 @@ const SectionFeatured = ({
   textPrimary,
   preferredFocus = false,
   onFocusReciter,
+  firstCardRef,
 }: FeaturedSectionProps) => {
   const { itemHeight } = useItemHeight();
   const { width } = useWindowDimensions();
@@ -103,6 +106,7 @@ const SectionFeatured = ({
                   key={`${title}-${reciter.id}-${index}`}
                   reciter={reciter}
                   preferredFocus={preferredFocus && index === 0}
+                  focusRef={index === 0 ? firstCardRef : undefined}
                   onFocusReciter={onFocusReciter}
                   onPress={onReciterPress}
                   viewCount={viewCounts[String(reciter.id)]}

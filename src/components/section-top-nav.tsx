@@ -1,18 +1,26 @@
-import React from 'react';
+import React, { type Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { SpatialNavigationView } from 'react-tv-space-navigation';
+import {
+  type SpatialNavigationNodeRef,
+  SpatialNavigationView,
+} from 'react-tv-space-navigation';
 
 import MenuButton from './menu-button';
 
 type TopNavigationProps = {
   isRTL: boolean;
   isDark: boolean;
+  firstButtonRef?: Ref<SpatialNavigationNodeRef>;
 };
 
-const SectionTopNav = ({ isRTL, isDark }: TopNavigationProps) => {
+const SectionTopNav = ({
+  isRTL,
+  isDark,
+  firstButtonRef,
+}: TopNavigationProps) => {
   const { t } = useTranslation();
   const navigation = useNavigation<any>();
 
@@ -29,6 +37,7 @@ const SectionTopNav = ({ isRTL, isDark }: TopNavigationProps) => {
   const buttons = [
     <MenuButton
       key="browse"
+      focusRef={firstButtonRef}
       label={t('search_title')}
       iconName="search-outline"
       onPress={() => navigation.navigate('Browse')}
