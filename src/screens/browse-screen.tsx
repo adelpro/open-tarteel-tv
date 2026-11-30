@@ -14,9 +14,14 @@ import {
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import {
+  type SpatialNavigationNodeRef,
   SpatialNavigationView,
   SpatialNavigationVirtualizedGrid,
   type SpatialNavigationVirtualizedListRef,
@@ -76,6 +81,15 @@ function createStyles(
     centerText: { color: textPrimary, marginTop: 10, fontSize: 18 },
     errorText: { color: textPrimary, fontSize: 18, textAlign: 'center' },
   });
+}
+
+/** The grid registers first and steals default focus; retry until the tree is ready. */
+function focusWhenReady(ref: React.RefObject<SpatialNavigationNodeRef | null>) {
+  try {
+    ref.current?.focus();
+  } catch {
+    // Node not registered yet.
+  }
 }
 
 /** Dedicated TV search and filter screen. */
@@ -204,7 +218,17 @@ export default function BrowseScreen() {
   const { cardsPerRow, itemWidth } = useReciterGridLayout(width);
   const { itemHeight } = useItemHeight();
   const gridRef = useRef<SpatialNavigationVirtualizedListRef>(null!);
+  const searchFocusRef = useRef<SpatialNavigationNodeRef | null>(null);
   const reciterCount = filteredReciters.length;
+
+  useFocusEffect(
+    useCallback(() => {
+      const timers = [250, 700, 1400].map((delay) =>
+        setTimeout(() => focusWhenReady(searchFocusRef), delay),
+      );
+      return () => timers.forEach((timer) => clearTimeout(timer));
+    }, []),
+  );
 
   // A filter change can unregister the focused virtual node. Clamp and refocus
   // so DPAD never lands on the header or on nothing.
@@ -262,6 +286,7 @@ export default function BrowseScreen() {
     <SpatialNavigationView direction="vertical" style={styles.container}>
       {sourceWarning}
       <SearchInput
+        focusRef={searchFocusRef}
         value={searchQuery}
         onChangeText={setSearchQuery}
         onFocusChange={setSearchFocused}
