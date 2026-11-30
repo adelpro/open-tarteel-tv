@@ -70,6 +70,7 @@ const MenuButton = ({
       backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
       borderColor: colorPrimary,
       transform: [{ scale: focusScale }],
+      ...(wide ? { transformOrigin: isRTL ? 'right' : 'left' } : {}),
     },
     menuButtonText: {
       color: textPrimary,
