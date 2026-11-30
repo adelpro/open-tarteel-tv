@@ -21,7 +21,15 @@ export default function MoreScreen() {
   const { bg } = getThemeColors(isDark);
 
   const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: bg, padding: 20 },
+    // Extra start-side room so a focused row's 5% scale never clips at the
+    // screen edge (LTR left, RTL right).
+    container: {
+      flex: 1,
+      backgroundColor: bg,
+      paddingVertical: 20,
+      paddingStart: 44,
+      paddingEnd: 20,
+    },
     rows: { gap: 12, alignItems: 'flex-start' },
   });
 
