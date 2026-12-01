@@ -94,6 +94,7 @@ const SearchInput = ({
           shadowRadius: 6,
           elevation: 3,
           transform: [{ scale: focusScale }],
+          transformOrigin: 'top',
         },
       }),
     [isDark, isVeryWide, isWide, cardBg, textPrimary, border, searchFontSize],

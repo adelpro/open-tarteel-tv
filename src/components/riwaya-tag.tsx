@@ -80,9 +80,11 @@ const RiwayaTag = ({ riwaya }: RiwayaTagProps) => {
     <View
       style={{
         paddingHorizontal: 10,
-        paddingVertical: 4,
+        paddingVertical: 0,
         borderRadius: 6,
-        minHeight: 26,
+        height: 28,
+        minHeight: 28,
+        alignItems: 'center',
         justifyContent: 'center',
         backgroundColor,
       }}

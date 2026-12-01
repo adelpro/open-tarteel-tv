@@ -119,8 +119,8 @@ function createStyles(
     },
     recentlyPlayedBadge: {
       backgroundColor: colorPrimaryDark,
-      paddingVertical: 6,
-      paddingHorizontal: 10,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
       borderRadius: 6,
       flexDirection: 'row',
       alignItems: 'center',
