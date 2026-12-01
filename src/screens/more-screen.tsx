@@ -26,9 +26,9 @@ export default function MoreScreen() {
     container: {
       flex: 1,
       backgroundColor: bg,
-      paddingVertical: 20,
-      paddingStart: 44,
-      paddingEnd: 20,
+      paddingVertical: 48,
+      paddingStart: 80,
+      paddingEnd: 40,
     },
     rows: { gap: 12, alignItems: 'flex-start' },
   });
