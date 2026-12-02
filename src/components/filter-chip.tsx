@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 
 import { SpatialNavigationFocusableView } from 'react-tv-space-navigation';
@@ -18,14 +18,10 @@ type FilterChipProps = {
   onPress: () => void;
 };
 
-const FilterChip = ({ label, selected, onPress }: FilterChipProps) => {
-  const { isDark } = useSettings();
+function createStyles(isDark: boolean, isVeryWide: boolean, isWide: boolean) {
   const { textPrimary, cardBg, border } = getThemeColors(isDark);
-  const { width } = useWindowDimensions();
-  const isVeryWide = width >= 2800;
-  const isWide = width >= 2200 && width < 2800;
 
-  const styles = StyleSheet.create({
+  return StyleSheet.create({
     filterChip: {
       backgroundColor: cardBg,
       paddingVertical: isVeryWide ? 8 : isWide ? 6 : 6,
@@ -60,6 +56,18 @@ const FilterChip = ({ label, selected, onPress }: FilterChipProps) => {
       borderColor: colorPrimary,
     },
   });
+}
+
+const FilterChip = ({ label, selected, onPress }: FilterChipProps) => {
+  const { isDark } = useSettings();
+  const { width } = useWindowDimensions();
+  const isVeryWide = width >= 2800;
+  const isWide = width >= 2200 && width < 2800;
+
+  const styles = useMemo(
+    () => createStyles(isDark, isVeryWide, isWide),
+    [isDark, isVeryWide, isWide],
+  );
 
   return (
     <SpatialNavigationFocusableView onSelect={onPress}>

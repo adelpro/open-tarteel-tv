@@ -4,6 +4,7 @@ import { LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import EmptyState from './empty-state';
+import { type ReciterCardSize } from './reciter-card';
 import SearchInput from './search-input';
 import SectionFeatured from './section-featured';
 import SectionFilters from './section-filters';
@@ -29,7 +30,11 @@ type HomeHeaderProps = {
   myFavoritedReciters: Reciter[];
   mostViewedReciters: Reciter[];
   mostFavoritedReciters: Reciter[];
+  recentlyPlayedIds: Set<string>;
+  recentBadgeLabel: string;
   itemWidth: number;
+  itemHeight: number;
+  cardSize: ReciterCardSize;
   viewCounts: Record<string, number>;
   favoriteCounts: Record<string, number>;
   onReciterPress: (reciter: Reciter) => void;
@@ -80,7 +85,11 @@ export default function HomeHeader({
   myFavoritedReciters,
   mostViewedReciters,
   mostFavoritedReciters,
+  recentlyPlayedIds,
+  recentBadgeLabel,
   itemWidth,
+  itemHeight,
+  cardSize,
   viewCounts,
   favoriteCounts,
   onReciterPress,
@@ -131,7 +140,12 @@ export default function HomeHeader({
           title={`${t('recently_played')} (${recentlyPlayedReciters.length})`}
           reciters={recentlyPlayedReciters}
           itemWidth={itemWidth}
+          itemHeight={itemHeight}
+          cardSize={cardSize}
+          isDark={isDark}
           isRTL={isRTL}
+          recentlyPlayedIds={recentlyPlayedIds}
+          recentBadgeLabel={recentBadgeLabel}
           viewCounts={viewCounts}
           favoriteCounts={favoriteCounts}
           onReciterPress={onReciterPress}
@@ -145,7 +159,12 @@ export default function HomeHeader({
         title={`${t('my_favorites')} (${myFavoritedReciters.length})`}
         reciters={myFavoritedReciters}
         itemWidth={itemWidth}
+        itemHeight={itemHeight}
+        cardSize={cardSize}
+        isDark={isDark}
         isRTL={isRTL}
+        recentlyPlayedIds={recentlyPlayedIds}
+        recentBadgeLabel={recentBadgeLabel}
         viewCounts={viewCounts}
         favoriteCounts={favoriteCounts}
         onReciterPress={onReciterPress}
@@ -158,7 +177,12 @@ export default function HomeHeader({
         title={`${t('most_viewed')} (${mostViewedReciters.length})`}
         reciters={mostViewedReciters}
         itemWidth={itemWidth}
+        itemHeight={itemHeight}
+        cardSize={cardSize}
+        isDark={isDark}
         isRTL={isRTL}
+        recentlyPlayedIds={recentlyPlayedIds}
+        recentBadgeLabel={recentBadgeLabel}
         viewCounts={viewCounts}
         favoriteCounts={favoriteCounts}
         onReciterPress={onReciterPress}
@@ -171,7 +195,12 @@ export default function HomeHeader({
         title={`${t('most_favorited')} (${mostFavoritedReciters.length})`}
         reciters={mostFavoritedReciters}
         itemWidth={itemWidth}
+        itemHeight={itemHeight}
+        cardSize={cardSize}
+        isDark={isDark}
         isRTL={isRTL}
+        recentlyPlayedIds={recentlyPlayedIds}
+        recentBadgeLabel={recentBadgeLabel}
         viewCounts={viewCounts}
         favoriteCounts={favoriteCounts}
         onReciterPress={onReciterPress}

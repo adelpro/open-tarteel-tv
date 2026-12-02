@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   PressableProps,
@@ -26,15 +26,10 @@ type LanguageSwitchProps = {
 
 const LANGUAGE_KEY = 'app_language';
 
-const LanguageSwitch = ({ isDark, ...pressableProps }: LanguageSwitchProps) => {
-  const { t, i18n } = useTranslation();
-  const [currentLang, setCurrentLang] = useState(i18n.language);
-
+function createStyles(isDark: boolean, isRTL: boolean) {
   const { textPrimary, cardBg, border } = getThemeColors(isDark);
 
-  const isRTL = i18n.dir() === 'rtl';
-
-  const styles = StyleSheet.create({
+  return StyleSheet.create({
     menuButton: {
       backgroundColor: cardBg,
       height: 50,
@@ -65,6 +60,14 @@ const LanguageSwitch = ({ isDark, ...pressableProps }: LanguageSwitchProps) => {
       gap: 8,
     },
   });
+}
+
+const LanguageSwitch = ({ isDark, ...pressableProps }: LanguageSwitchProps) => {
+  const { t, i18n } = useTranslation();
+  const [currentLang, setCurrentLang] = useState(i18n.language);
+  const isRTL = i18n.dir() === 'rtl';
+
+  const styles = useMemo(() => createStyles(isDark, isRTL), [isDark, isRTL]);
 
   // Load saved language on mount
   useEffect(() => {

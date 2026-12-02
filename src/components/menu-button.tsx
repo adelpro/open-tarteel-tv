@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import {
   Pressable,
   PressableProps,
@@ -26,18 +26,10 @@ type MenuButtonProps = {
   isDark: boolean;
 } & Omit<PressableProps, 'onPress'>;
 
-const MenuButton = ({
-  label,
-  iconName,
-  onPress,
-  isDark,
-  ...pressableProps
-}: MenuButtonProps) => {
+function createStyles(isDark: boolean, isRTL: boolean) {
   const { textPrimary, cardBg, border, focusBg } = getThemeColors(isDark);
 
-  const isRTL = i18n.dir() === 'rtl';
-
-  const styles = StyleSheet.create({
+  return StyleSheet.create({
     menuRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       justifyContent: 'center',
@@ -89,6 +81,18 @@ const MenuButton = ({
       transform: [{ scale: focusScale }],
     },
   });
+}
+
+const MenuButton = ({
+  label,
+  iconName,
+  onPress,
+  isDark,
+  ...pressableProps
+}: MenuButtonProps) => {
+  const isRTL = i18n.dir() === 'rtl';
+
+  const styles = useMemo(() => createStyles(isDark, isRTL), [isDark, isRTL]);
 
   return (
     <SpatialNavigationFocusableView onSelect={onPress}>

@@ -26,7 +26,7 @@ type PlayerProps = { player: PlayerCoreState };
 
 export const Player = ({ player }: PlayerProps) => {
   const { isDark } = useSettings();
-  const styles = createStyles(isDark);
+  const styles = useMemo(() => createStyles(isDark), [isDark]);
   const { isFavorited, toggleFavorite } = useFavorites();
   const { t } = useTranslation();
 

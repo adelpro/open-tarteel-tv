@@ -9,11 +9,7 @@ import {
 } from 'react';
 
 import { RouteProp, useRoute } from '@react-navigation/native';
-import {
-  type AudioPlayer,
-  useAudioPlayer,
-  useAudioPlayerStatus,
-} from 'expo-audio';
+import { type AudioPlayer, type AudioStatus, useAudioPlayer } from 'expo-audio';
 import { useTranslation } from 'react-i18next';
 
 import { SURAHS } from '../constants/surahs';
@@ -68,9 +64,8 @@ export function usePlayer() {
   const { i18n } = useTranslation();
   const lang: 'ar' | 'en' = i18n.language === 'ar' ? 'ar' : 'en';
   const player = useAudioPlayer();
-  const status = useAudioPlayerStatus(player);
-
-  const { currentTime, duration, playing: isPlaying, didJustFinish } = status;
+  const [isPlaying, setIsPlaying] = useState(false);
+  const didJustFinishRef = useRef(false);
 
   const [reciter, setReciter] = useState<Reciter | null>(
     route.params?.reciter ?? null,
@@ -175,11 +170,12 @@ export function usePlayer() {
 
       const audioToPlay = cachedPath ?? remoteUrl;
 
-      if (currentUrlRef.current === audioToPlay && isPlaying) {
+      if (currentUrlRef.current === audioToPlay && player.playing) {
         return;
       }
 
       try {
+        didJustFinishRef.current = false;
         player.replace({ uri: audioToPlay });
         currentUrlRef.current = audioToPlay;
         player.play();
@@ -197,7 +193,7 @@ export function usePlayer() {
         );
       } catch {}
     },
-    [reciter, player, isPlaying],
+    [reciter, player],
   );
 
   // Start the chosen surah once per reciter visit, only when the playlist is
@@ -235,12 +231,12 @@ export function usePlayer() {
       return;
     }
 
-    if (isPlaying) {
+    if (player.playing) {
       player.pause();
     } else {
       player.play();
     }
-  }, [selectedSurah, isPlaying, player, handleSurahPress]);
+  }, [selectedSurah, player, handleSurahPress]);
 
   const handlePrevious = useCallback(() => {
     if (!selectedSurah) return;
@@ -277,6 +273,7 @@ export function usePlayer() {
   useEffect(() => {
     onPlaybackEndRef.current = () => {
       if (repeat && selectedSurah) {
+        didJustFinishRef.current = false;
         player.seekTo(0);
         player.play();
       } else {
@@ -285,11 +282,27 @@ export function usePlayer() {
     };
   }, [repeat, selectedSurah, handleNext, player]);
 
+  // Subscribe directly to discrete playback transitions and track completion so
+  // periodic `currentTime` ticks only re-render `PlayerProgress`, never `PlayerScreen`.
   useEffect(() => {
-    if (didJustFinish) {
-      onPlaybackEndRef.current?.();
-    }
-  }, [didJustFinish]);
+    const subscription = player.addListener(
+      'playbackStatusUpdate',
+      (status: AudioStatus) => {
+        setIsPlaying((prev) =>
+          prev === status.playing ? prev : status.playing,
+        );
+        const wasFinished = didJustFinishRef.current;
+        didJustFinishRef.current = status.didJustFinish;
+        if (status.didJustFinish && !wasFinished) {
+          onPlaybackEndRef.current?.();
+        }
+      },
+    );
+
+    return () => {
+      subscription.remove();
+    };
+  }, [player]);
 
   const handleToggleRepeat = useCallback(() => setRepeat((prev) => !prev), []);
 
@@ -344,8 +357,6 @@ export function usePlayer() {
     selectedSurah,
     isPlaying,
     repeat,
-    position: currentTime,
-    duration,
     playlistLoading,
     playlistError,
     retryLoadPlaylist,

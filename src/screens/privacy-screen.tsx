@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
@@ -6,13 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { getThemeColors } from '../constants/theme';
 import { useSettings } from '../context/settings.context';
 
-export default function PrivacyScreen() {
-  const { t, i18n } = useTranslation();
-  const isRTL = i18n.dir() === 'rtl';
-  const { isDark } = useSettings();
+function createStyles(isDark: boolean, isRTL: boolean) {
   const { textPrimary, textSecondary, border, cardBg } = getThemeColors(isDark);
 
-  const styles = StyleSheet.create({
+  return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: cardBg,
@@ -62,6 +59,14 @@ export default function PrivacyScreen() {
       textAlign: isRTL ? 'right' : 'left',
     },
   });
+}
+
+export default function PrivacyScreen() {
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.dir() === 'rtl';
+  const { isDark } = useSettings();
+
+  const styles = useMemo(() => createStyles(isDark, isRTL), [isDark, isRTL]);
   return (
     <ScrollView style={styles.container}>
       <View style={styles.content}>
