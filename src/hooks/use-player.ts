@@ -13,6 +13,7 @@ import { type AudioPlayer, type AudioStatus, useAudioPlayer } from 'expo-audio';
 import { useTranslation } from 'react-i18next';
 
 import { SURAHS } from '../constants/surahs';
+import { useSettings } from '../context/settings.context';
 import { findReciterById, getReciterPlaylist } from '../services/api';
 import {
   cacheAudio,
@@ -20,7 +21,19 @@ import {
   preFetchAudio,
 } from '../services/audio-cache';
 import { Reciter, Surah } from '../types';
+import {
+  getNextPlaybackSpeed,
+  type PlaybackSpeed,
+} from '../utils/playback-speed';
 import { resolveAutoplay } from '../utils/player-autoplay';
+
+function applyPlaybackRate(audioPlayer: AudioPlayer, rate: PlaybackSpeed) {
+  try {
+    audioPlayer.setPlaybackRate(rate, 'high');
+  } catch {
+    // Some native backends reject rate changes before an item is loaded.
+  }
+}
 
 type PlayerScreenRouteProp = RouteProp<
   { PlayerScreen: { reciter?: Reciter; reciterId?: number; surahId?: number } },
@@ -41,6 +54,7 @@ export type PlayerCoreState = {
   selectedSurah: number | null;
   isPlaying: boolean;
   repeat: boolean;
+  playbackRate: PlaybackSpeed;
   playlistLoading: boolean;
   playlistError: boolean;
   retryLoadPlaylist: () => void;
@@ -52,6 +66,7 @@ export type PlayerCoreState = {
   handlePrevious: () => void;
   handleNext: () => void;
   handleToggleRepeat: () => void;
+  handleCycleSpeed: () => void;
   setReciter: Dispatch<SetStateAction<Reciter | null>>;
   handleSeekBackward: (seconds?: number) => void;
   handleSeekForward: (seconds?: number) => void;
@@ -62,6 +77,7 @@ export function usePlayer() {
   const routeReciterId = route.params?.reciterId;
   const explicitSurahId = route.params?.surahId ?? null;
   const { i18n } = useTranslation();
+  const { defaultPlaybackSpeed } = useSettings();
   const lang: 'ar' | 'en' = i18n.language === 'ar' ? 'ar' : 'en';
   const player = useAudioPlayer();
   const [isPlaying, setIsPlaying] = useState(false);
@@ -76,6 +92,12 @@ export function usePlayer() {
     explicitSurahId ?? SURAHS[0].id,
   );
   const [repeat, setRepeat] = useState(false);
+  const [playbackRate, setPlaybackRate] =
+    useState<PlaybackSpeed>(defaultPlaybackSpeed);
+  const playbackRateRef = useRef<PlaybackSpeed>(defaultPlaybackSpeed);
+  useEffect(() => {
+    playbackRateRef.current = playbackRate;
+  }, [playbackRate]);
   const [playlistLoading, setPlaylistLoading] = useState(false);
   const [playlistError, setPlaylistError] = useState(false);
   const [playlistRetry, setPlaylistRetry] = useState(0);
@@ -179,6 +201,7 @@ export function usePlayer() {
         player.replace({ uri: audioToPlay });
         currentUrlRef.current = audioToPlay;
         player.play();
+        applyPlaybackRate(player, playbackRateRef.current);
 
         if (!cachedPath) {
           cacheAudio(effectiveReciter.id.toString(), surahId, remoteUrl).catch(
@@ -306,6 +329,13 @@ export function usePlayer() {
 
   const handleToggleRepeat = useCallback(() => setRepeat((prev) => !prev), []);
 
+  const handleCycleSpeed = useCallback(() => {
+    const next = getNextPlaybackSpeed(playbackRateRef.current);
+    playbackRateRef.current = next;
+    setPlaybackRate(next);
+    applyPlaybackRate(player, next);
+  }, [player]);
+
   // `position` and `duration` change on every audio status tick, so they are
   // kept out of `core`: the memo below keeps its identity across those ticks
   // and the memoized player/playlist components can skip re-rendering.
@@ -317,6 +347,7 @@ export function usePlayer() {
       selectedSurah,
       isPlaying,
       repeat,
+      playbackRate,
       playlistLoading,
       playlistError,
       retryLoadPlaylist,
@@ -325,6 +356,7 @@ export function usePlayer() {
       handlePrevious,
       handleNext,
       handleToggleRepeat,
+      handleCycleSpeed,
       setReciter,
       handleSeekBackward,
       handleSeekForward,
@@ -336,6 +368,7 @@ export function usePlayer() {
       selectedSurah,
       isPlaying,
       repeat,
+      playbackRate,
       playlistLoading,
       playlistError,
       retryLoadPlaylist,
@@ -344,6 +377,7 @@ export function usePlayer() {
       handlePrevious,
       handleNext,
       handleToggleRepeat,
+      handleCycleSpeed,
       setReciter,
       handleSeekBackward,
       handleSeekForward,
@@ -357,6 +391,7 @@ export function usePlayer() {
     selectedSurah,
     isPlaying,
     repeat,
+    playbackRate,
     playlistLoading,
     playlistError,
     retryLoadPlaylist,
@@ -365,6 +400,7 @@ export function usePlayer() {
     handlePrevious,
     handleNext,
     handleToggleRepeat,
+    handleCycleSpeed,
     setReciter,
     handleSeekBackward,
     handleSeekForward,

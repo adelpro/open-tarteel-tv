@@ -5,7 +5,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { I18nManager, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
@@ -20,22 +26,62 @@ import { SettingRow } from '../components/settings-row';
 import { ACTIVE_SOURCES } from '../config/providers';
 import {
   colorPrimary,
-  colorPrimaryDark,
-  colorPrimaryLight,
   getThemeColors,
+  getTvTypeScale,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
   TV_SAFE_AREA,
+  type TvTypeScale,
 } from '../constants/tv-tokens';
 import { ThemeMode, useSettings } from '../context/settings.context';
 import { getRecitersCacheTimestamp } from '../services/reciters-cache';
+import { formatPlaybackSpeed, PLAYBACK_SPEEDS } from '../utils/playback-speed';
+import type {
+  LanguagePreference,
+  ReduceMotionPreference,
+} from '../utils/system-settings';
 
 type SpatialRef = { focus: () => void };
 
-const THEME_OPTIONS: { key: ThemeMode; labelKey: string }[] = [
-  { key: 'system', labelKey: 'theme_system' },
-  { key: 'light', labelKey: 'theme_light' },
-  { key: 'dark', labelKey: 'theme_dark' },
+type SettingsCategory =
+  | 'appearance'
+  | 'playback'
+  | 'sources'
+  | 'storage'
+  | 'about';
+
+type CategoryConfig = {
+  key: SettingsCategory;
+  labelKey: string;
+  icon: keyof typeof Ionicons.glyphMap;
+};
+
+const CATEGORIES: readonly CategoryConfig[] = [
+  {
+    key: 'appearance',
+    labelKey: 'theme_appearance',
+    icon: 'color-palette-outline',
+  },
+  {
+    key: 'playback',
+    labelKey: 'playback_settings',
+    icon: 'play-circle-outline',
+  },
+  {
+    key: 'sources',
+    labelKey: 'sources_management',
+    icon: 'cloud-outline',
+  },
+  {
+    key: 'storage',
+    labelKey: 'storage_settings',
+    icon: 'server-outline',
+  },
+  {
+    key: 'about',
+    labelKey: 'About',
+    icon: 'information-circle-outline',
+  },
 ];
 
 function formatTimestamp(ts: number): string {
@@ -46,10 +92,265 @@ function formatTimestamp(ts: number): string {
   )} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+function createStyles(
+  isDark: boolean,
+  isRTL: boolean,
+  reduceMotion: boolean,
+  typeScale: TvTypeScale,
+) {
+  const { bg, cardBg, focusBg, border, ring, textPrimary, textSecondary } =
+    getThemeColors(isDark);
+
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: bg,
+      paddingHorizontal: TV_SAFE_AREA.inline,
+      paddingVertical: TV_SAFE_AREA.block,
+    },
+    title: {
+      color: textPrimary,
+      fontSize: typeScale.display,
+      fontWeight: '700',
+      textAlign: isRTL ? 'right' : 'left',
+      marginBottom: 16,
+      paddingHorizontal: 10,
+    },
+    layoutLtr: {
+      flex: 1,
+      direction: 'ltr',
+      flexDirection: 'row',
+      gap: 16,
+    },
+    layoutRtl: {
+      flex: 1,
+      direction: 'rtl',
+      flexDirection: 'row',
+      gap: 16,
+    },
+    categoriesColumn: {
+      width: 210,
+      flexShrink: 0,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+      gap: 8,
+    },
+    categoryBtn: {
+      direction: isRTL ? 'rtl' : 'ltr',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      minHeight: typeScale.minTarget,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: 'transparent',
+      borderWidth: TV_FOCUS_RING_WIDTH,
+      borderColor: 'transparent',
+    },
+    categoryBtnActive: {
+      backgroundColor: cardBg,
+      borderColor: border,
+    },
+    categoryBtnFocused: {
+      backgroundColor: focusBg,
+      borderColor: ring,
+      transform: reduceMotion ? [] : [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
+    },
+    categoryLabel: {
+      flex: 1,
+      color: textSecondary,
+      fontSize: typeScale.body,
+      fontWeight: '600',
+      textAlign: isRTL ? 'right' : 'left',
+    },
+    categoryLabelActive: {
+      color: textPrimary,
+    },
+    detailScroll: {
+      flex: 1,
+    },
+    detailContent: {
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      paddingBottom: 24,
+    },
+    panelHeading: {
+      color: textSecondary,
+      fontSize: typeScale.caption,
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      textAlign: isRTL ? 'right' : 'left',
+      marginBottom: 12,
+    },
+    settingBlock: {
+      backgroundColor: cardBg,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: border,
+      paddingHorizontal: 18,
+      paddingVertical: 14,
+      marginBottom: 14,
+    },
+    settingLabel: {
+      color: textPrimary,
+      fontSize: typeScale.body,
+      fontWeight: '600',
+      textAlign: isRTL ? 'right' : 'left',
+    },
+    settingDesc: {
+      color: textSecondary,
+      fontSize: typeScale.caption,
+      marginTop: 4,
+      textAlign: isRTL ? 'right' : 'left',
+    },
+    optionRowLtr: {
+      direction: 'ltr',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginTop: 12,
+      paddingHorizontal: 6,
+      paddingVertical: 6,
+    },
+    optionRowRtl: {
+      direction: 'rtl',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginTop: 12,
+      paddingHorizontal: 6,
+      paddingVertical: 6,
+    },
+    optionPill: {
+      minHeight: typeScale.minTarget,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+      borderRadius: 8,
+      backgroundColor: bg,
+      borderWidth: TV_FOCUS_RING_WIDTH,
+      borderColor: border,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    optionPillSelected: {
+      backgroundColor: colorPrimary,
+      borderColor: colorPrimary,
+    },
+    optionPillFocused: {
+      backgroundColor: focusBg,
+      borderColor: ring,
+      transform: reduceMotion ? [] : [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
+    },
+    optionPillSelectedFocused: {
+      backgroundColor: colorPrimary,
+      borderColor: textPrimary,
+      transform: reduceMotion ? [] : [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
+    },
+    optionText: {
+      color: textPrimary,
+      fontSize: typeScale.caption,
+      fontWeight: '600',
+    },
+    optionTextSelected: {
+      color: '#111111',
+      fontWeight: '700',
+    },
+    cacheMetaText: {
+      color: textSecondary,
+      fontSize: typeScale.caption,
+      marginTop: 4,
+      paddingHorizontal: 4,
+      textAlign: isRTL ? 'right' : 'left',
+    },
+  });
+}
+
+type SegmentOption<T> = {
+  value: T;
+  label: string;
+};
+
+type SegmentedSettingProps<T> = {
+  label: string;
+  description?: string;
+  options: readonly SegmentOption<T>[];
+  selectedValue: T;
+  onSelect: (value: T) => void;
+  isRTL: boolean;
+  styles: ReturnType<typeof createStyles>;
+};
+
+function SegmentedSetting<T>({
+  label,
+  description,
+  options,
+  selectedValue,
+  onSelect,
+  isRTL,
+  styles,
+}: SegmentedSettingProps<T>) {
+  return (
+    <View style={styles.settingBlock}>
+      <Text style={styles.settingLabel}>{label}</Text>
+      {Boolean(description) && (
+        <Text style={styles.settingDesc}>{description}</Text>
+      )}
+      <SpatialNavigationView
+        direction="horizontal"
+        style={isRTL ? styles.optionRowRtl : styles.optionRowLtr}
+      >
+        {options.map((opt) => {
+          const isSelected = opt.value === selectedValue;
+          return (
+            <SpatialNavigationFocusableView
+              key={String(opt.value)}
+              onSelect={() => onSelect(opt.value)}
+            >
+              {({ isFocused }) => (
+                <Pressable
+                  focusable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${label}: ${opt.label}`}
+                  onPress={() => onSelect(opt.value)}
+                  style={[
+                    styles.optionPill,
+                    isSelected && styles.optionPillSelected,
+                    isFocused &&
+                      (isSelected
+                        ? styles.optionPillSelectedFocused
+                        : styles.optionPillFocused),
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.optionText,
+                      isSelected && styles.optionTextSelected,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              )}
+            </SpatialNavigationFocusableView>
+          );
+        })}
+      </SpatialNavigationView>
+    </View>
+  );
+}
+
 const SettingsScreen = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRTL = i18n.dir() === 'rtl';
   const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
+  const { width } = useWindowDimensions();
   const firstItemRef = useRef<SpatialRef | null>(null);
   const {
     isSourceEnabled,
@@ -57,19 +358,36 @@ const SettingsScreen = () => {
     isDark,
     themeMode,
     setThemeMode,
+    resolvedTheme,
+    languageMode,
+    setLanguageMode,
+    deviceLanguage,
+    reduceMotionMode,
+    setReduceMotionMode,
+    systemReduceMotion,
+    reduceMotion,
+    defaultPlaybackSpeed,
+    setDefaultPlaybackSpeed,
     keepScreenAwake,
     toggleKeepScreenAwake,
     clearCaches,
   } = useSettings();
-  const isRTL = I18nManager.isRTL;
+
+  const [activeCategory, setActiveCategory] =
+    useState<SettingsCategory>('appearance');
   const [cacheTimestamp, setCacheTimestamp] = useState<number | null>(null);
-  const styles = useMemo(() => createStyles(isDark, isRTL), [isDark, isRTL]);
+
+  const typeScale = getTvTypeScale(width);
+  const { textSecondary } = getThemeColors(isDark);
+  const styles = useMemo(
+    () => createStyles(isDark, isRTL, reduceMotion, typeScale),
+    [isDark, isRTL, reduceMotion, typeScale],
+  );
 
   const refreshCacheTimestamp = useCallback(async () => {
     setCacheTimestamp(await getRecitersCacheTimestamp());
   }, []);
 
-  // When this screen becomes active, steal focus from whatever was focused before
   useEffect(() => {
     if (isFocused) {
       const timer = setTimeout(() => {
@@ -90,204 +408,251 @@ const SettingsScreen = () => {
     await refreshCacheTimestamp();
   };
 
-  const sources = ACTIVE_SOURCES;
+  const displayDescription =
+    themeMode === 'system'
+      ? t('settings_system_resolved', {
+          value: t(resolvedTheme === 'dark' ? 'theme_dark' : 'theme_light'),
+        })
+      : undefined;
+
+  const languageDescription =
+    languageMode === 'system'
+      ? t('settings_system_resolved', {
+          value: t(
+            deviceLanguage === 'ar'
+              ? 'settings_language_ar'
+              : 'settings_language_en',
+          ),
+        })
+      : undefined;
+
+  const reduceMotionDescription =
+    reduceMotionMode === 'system'
+      ? `${t('settings_system_resolved', {
+          value: t(systemReduceMotion ? 'settings_on' : 'settings_off'),
+        })} ${t('settings_reduce_motion_desc')}`
+      : t('settings_reduce_motion_desc');
+
+  const displayOptions: readonly SegmentOption<ThemeMode>[] = [
+    { value: 'system', label: t('settings_system') },
+    { value: 'dark', label: t('theme_dark') },
+    { value: 'light', label: t('theme_light') },
+  ];
+
+  const languageOptions: readonly SegmentOption<LanguagePreference>[] = [
+    { value: 'system', label: t('settings_system') },
+    { value: 'en', label: t('settings_language_en') },
+    { value: 'ar', label: t('settings_language_ar') },
+  ];
+
+  const reduceMotionOptions: readonly SegmentOption<ReduceMotionPreference>[] =
+    [
+      { value: 'system', label: t('settings_system') },
+      { value: 'on', label: t('settings_on') },
+      { value: 'off', label: t('settings_off') },
+    ];
+
+  const speedOptions = PLAYBACK_SPEEDS.map((speed) => ({
+    value: speed,
+    label: formatPlaybackSpeed(speed),
+  }));
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{t('settings')}</Text>
 
-      <SpatialNavigationScrollView style={styles.scroll}>
+      <SpatialNavigationView
+        direction="horizontal"
+        style={isRTL ? styles.layoutRtl : styles.layoutLtr}
+      >
         <SpatialNavigationView
-          direction="horizontal"
-          style={styles.rowContainer}
+          direction="vertical"
+          style={styles.categoriesColumn}
         >
-          {/* Column 1: Appearance */}
-          <SpatialNavigationView direction="vertical" style={styles.column}>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('theme_appearance')}</Text>
-              {THEME_OPTIONS.map(({ key, labelKey }, index) => (
-                <SpatialNavigationFocusableView
-                  key={key}
-                  ref={index === 0 ? firstItemRef : undefined}
-                  onSelect={() => setThemeMode(key)}
-                >
-                  {({ isFocused }) => (
-                    <View
+          {CATEGORIES.map((category, index) => {
+            const isSelected = activeCategory === category.key;
+            return (
+              <SpatialNavigationFocusableView
+                key={category.key}
+                ref={index === 0 ? firstItemRef : undefined}
+                onSelect={() => setActiveCategory(category.key)}
+              >
+                {({ isFocused: isItemFocused }) => (
+                  <Pressable
+                    focusable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => setActiveCategory(category.key)}
+                    style={[
+                      styles.categoryBtn,
+                      isSelected && styles.categoryBtnActive,
+                      isItemFocused && styles.categoryBtnFocused,
+                    ]}
+                  >
+                    <Ionicons
+                      name={category.icon}
+                      size={20}
+                      color={
+                        isSelected || isItemFocused
+                          ? colorPrimary
+                          : textSecondary
+                      }
+                    />
+                    <Text
+                      numberOfLines={1}
                       style={[
-                        styles.themeRow,
-                        isFocused && styles.themeRowFocused,
-                        themeMode === key && styles.themeRowSelected,
+                        styles.categoryLabel,
+                        (isSelected || isItemFocused) &&
+                          styles.categoryLabelActive,
                       ]}
                     >
-                      <Text style={styles.themeRowLabel}>{t(labelKey)}</Text>
-                      {themeMode === key && (
-                        <Ionicons
-                          name="checkmark-circle"
-                          size={24}
-                          color={colorPrimary}
-                        />
-                      )}
-                    </View>
-                  )}
-                </SpatialNavigationFocusableView>
-              ))}
-            </View>
-          </SpatialNavigationView>
-
-          {/* Column 2: Sources & Playback */}
-          <SpatialNavigationView direction="vertical" style={styles.lastColumn}>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('playback_settings')}</Text>
-              <SettingRow
-                label={t('keep_screen_awake')}
-                isEnabled={keepScreenAwake}
-                onToggle={toggleKeepScreenAwake}
-                isDark={isDark}
-              />
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('sources_management')}</Text>
-              {sources.map((source) => (
-                <SettingRow
-                  key={source}
-                  label={t(`source_${source}`)}
-                  isEnabled={isSourceEnabled(source)}
-                  onToggle={() => toggleSource(source)}
-                  isDark={isDark}
-                />
-              ))}
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('storage_settings')}</Text>
-              <SettingRow
-                label={t('clear_cache')}
-                isEnabled={false}
-                action
-                onToggle={() => handleClearCaches()}
-                isDark={isDark}
-              />
-              <Text style={styles.cacheMetaText}>
-                {cacheTimestamp
-                  ? `${t('cache_last_updated')}: ${formatTimestamp(
-                      cacheTimestamp,
-                    )}`
-                  : t('cache_empty')}
-              </Text>
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('About')}</Text>
-              <SettingRow
-                label={t('About')}
-                isEnabled={false}
-                action
-                actionIcon="information-circle-outline"
-                onToggle={() => navigation.navigate('About')}
-                isDark={isDark}
-              />
-              <SettingRow
-                label={t('Privacy')}
-                isEnabled={false}
-                action
-                actionIcon="shield-checkmark-outline"
-                onToggle={() => navigation.navigate('Privacy')}
-                isDark={isDark}
-              />
-            </View>
-          </SpatialNavigationView>
+                      {t(category.labelKey)}
+                    </Text>
+                  </Pressable>
+                )}
+              </SpatialNavigationFocusableView>
+            );
+          })}
         </SpatialNavigationView>
-      </SpatialNavigationScrollView>
+
+        <SpatialNavigationScrollView
+          style={styles.detailScroll}
+          offsetFromStart={20}
+        >
+          <SpatialNavigationView
+            direction="vertical"
+            style={styles.detailContent}
+          >
+            {activeCategory === 'appearance' && (
+              <>
+                <Text style={styles.panelHeading}>{t('theme_appearance')}</Text>
+                <SegmentedSetting
+                  label={t('settings_display')}
+                  description={displayDescription}
+                  options={displayOptions}
+                  selectedValue={themeMode}
+                  onSelect={setThemeMode}
+                  isRTL={isRTL}
+                  styles={styles}
+                />
+                <SegmentedSetting
+                  label={t('settings_language')}
+                  description={languageDescription}
+                  options={languageOptions}
+                  selectedValue={languageMode}
+                  onSelect={setLanguageMode}
+                  isRTL={isRTL}
+                  styles={styles}
+                />
+                <SegmentedSetting
+                  label={t('settings_reduce_motion')}
+                  description={reduceMotionDescription}
+                  options={reduceMotionOptions}
+                  selectedValue={reduceMotionMode}
+                  onSelect={setReduceMotionMode}
+                  isRTL={isRTL}
+                  styles={styles}
+                />
+              </>
+            )}
+
+            {activeCategory === 'playback' && (
+              <>
+                <Text style={styles.panelHeading}>
+                  {t('playback_settings')}
+                </Text>
+                <SettingRow
+                  label={t('keep_screen_awake')}
+                  description={t('settings_keep_awake_desc')}
+                  isEnabled={keepScreenAwake}
+                  onToggle={toggleKeepScreenAwake}
+                  isDark={isDark}
+                  isRTL={isRTL}
+                  reduceMotion={reduceMotion}
+                />
+                <SegmentedSetting
+                  label={t('settings_default_speed')}
+                  description={t('settings_default_speed_desc')}
+                  options={speedOptions}
+                  selectedValue={defaultPlaybackSpeed}
+                  onSelect={setDefaultPlaybackSpeed}
+                  isRTL={isRTL}
+                  styles={styles}
+                />
+              </>
+            )}
+
+            {activeCategory === 'sources' && (
+              <>
+                <Text style={styles.panelHeading}>
+                  {t('sources_management')}
+                </Text>
+                {ACTIVE_SOURCES.map((source) => (
+                  <SettingRow
+                    key={source}
+                    label={t(`source_${source}`)}
+                    isEnabled={isSourceEnabled(source)}
+                    onToggle={() => toggleSource(source)}
+                    isDark={isDark}
+                    isRTL={isRTL}
+                    reduceMotion={reduceMotion}
+                  />
+                ))}
+              </>
+            )}
+
+            {activeCategory === 'storage' && (
+              <>
+                <Text style={styles.panelHeading}>{t('storage_settings')}</Text>
+                <SettingRow
+                  label={t('clear_cache')}
+                  isEnabled={false}
+                  action
+                  onToggle={handleClearCaches}
+                  isDark={isDark}
+                  isRTL={isRTL}
+                  reduceMotion={reduceMotion}
+                />
+                <Text style={styles.cacheMetaText}>
+                  {cacheTimestamp
+                    ? `${t('cache_last_updated')}: ${formatTimestamp(
+                        cacheTimestamp,
+                      )}`
+                    : t('cache_empty')}
+                </Text>
+              </>
+            )}
+
+            {activeCategory === 'about' && (
+              <>
+                <Text style={styles.panelHeading}>{t('About')}</Text>
+                <SettingRow
+                  label={t('About')}
+                  isEnabled={false}
+                  action
+                  actionIcon="information-circle-outline"
+                  onToggle={() => navigation.navigate('About')}
+                  isDark={isDark}
+                  isRTL={isRTL}
+                  reduceMotion={reduceMotion}
+                />
+                <SettingRow
+                  label={t('Privacy')}
+                  isEnabled={false}
+                  action
+                  actionIcon="shield-checkmark-outline"
+                  onToggle={() => navigation.navigate('Privacy')}
+                  isDark={isDark}
+                  isRTL={isRTL}
+                  reduceMotion={reduceMotion}
+                />
+              </>
+            )}
+          </SpatialNavigationView>
+        </SpatialNavigationScrollView>
+      </SpatialNavigationView>
     </View>
   );
 };
 
 export default SettingsScreen;
-
-function createStyles(isDark: boolean, isRTL: boolean) {
-  const { bg, textPrimary, textSecondary, cardBg, ring } =
-    getThemeColors(isDark);
-  const mirrorTransform = isRTL ? [{ scaleX: -1 }] : [];
-
-  return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: bg,
-      paddingHorizontal: TV_SAFE_AREA.inline,
-      paddingVertical: TV_SAFE_AREA.block,
-    },
-    title: {
-      color: textPrimary,
-      fontSize: 24,
-      fontWeight: 'bold',
-      marginBottom: 20,
-    },
-    scroll: {
-      flex: 1,
-    },
-    rowContainer: {
-      // For RTL spatial engine geometric calculations to be correct with flipped TV hardware events,
-      // we must lay out physically LTR and flip visually to RTL using scaleX.
-      flexDirection: 'row',
-      paddingHorizontal: 16,
-      paddingVertical: 10,
-      transform: mirrorTransform,
-    },
-    column: {
-      flex: 1,
-      paddingRight: isRTL ? 0 : 32,
-      paddingLeft: isRTL ? 32 : 0,
-      // Counter scale to undo the text/content mirroring
-      transform: mirrorTransform,
-    },
-    lastColumn: {
-      flex: 1,
-      transform: mirrorTransform,
-    },
-    section: {
-      marginBottom: 20,
-    },
-    sectionTitle: {
-      color: textSecondary,
-      fontSize: 18,
-      marginBottom: 12,
-      textTransform: 'uppercase',
-      textAlign: 'left',
-    },
-    cacheMetaText: {
-      color: textSecondary,
-      fontSize: 14,
-      marginTop: 4,
-      marginBottom: 10,
-      textAlign: 'left',
-    },
-    themeRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      backgroundColor: cardBg,
-      padding: 12,
-      paddingHorizontal: 20,
-      borderRadius: 8,
-      borderWidth: TV_FOCUS_RING_WIDTH,
-      borderColor: 'transparent',
-      marginBottom: 10,
-      minHeight: 50,
-    },
-    themeRowFocused: {
-      backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
-      borderColor: ring,
-      transform: [{ scale: TV_FOCUS_SCALE }],
-      zIndex: 20,
-    },
-    themeRowSelected: {
-      borderColor: colorPrimary,
-    },
-    themeRowLabel: {
-      color: textPrimary,
-      fontSize: 18,
-      fontWeight: '500',
-    },
-  });
-}

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useTranslation } from 'react-i18next';
 import {
   SpatialNavigationView,
   SpatialNavigationVirtualizedListRef,
@@ -22,6 +23,8 @@ import { useViewCounts } from '../hooks/use-view-counts';
 
 export default function PlayerScreen() {
   const { isDark, keepScreenAwake } = useSettings();
+  const { i18n } = useTranslation();
+  const isRTL = i18n.dir() === 'rtl';
   const styles = useMemo(() => createStyles(isDark), [isDark]);
   const playlistRef = useRef<SpatialNavigationVirtualizedListRef | null>(null);
 
@@ -95,7 +98,10 @@ export default function PlayerScreen() {
 
   return (
     <View style={styles.container}>
-      <SpatialNavigationView direction="horizontal" style={styles.mainContent}>
+      <SpatialNavigationView
+        direction="horizontal"
+        style={isRTL ? styles.mainContentRtl : styles.mainContentLtr}
+      >
         <PlayerComponent player={player.core} />
         <Playlist player={player.core} listRef={playlistRef} />
       </SpatialNavigationView>
@@ -120,9 +126,19 @@ function createStyles(isDark: boolean) {
       color: textPrimary,
       fontSize: 18,
     },
-    mainContent: {
+    mainContentLtr: {
       flex: 1,
+      direction: 'ltr',
       flexDirection: 'row',
+      gap: 16,
+      paddingHorizontal: TV_SAFE_AREA.inline,
+      paddingVertical: TV_SAFE_AREA.block,
+    },
+    mainContentRtl: {
+      flex: 1,
+      direction: 'rtl',
+      flexDirection: 'row',
+      gap: 16,
       paddingHorizontal: TV_SAFE_AREA.inline,
       paddingVertical: TV_SAFE_AREA.block,
     },

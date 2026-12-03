@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
 import {
@@ -11,9 +11,10 @@ import {
 
 import {
   colorPrimary,
-  colorPrimaryDark,
-  colorPrimaryLight,
   getThemeColors,
+  getTvTypeScale,
+  TV_FOCUS_RING_WIDTH,
+  type TvTypeScale,
 } from '../constants/tv-tokens';
 import { useSettings } from '../context/settings.context';
 import type { PlayerCoreState } from '../hooks/use-player';
@@ -28,10 +29,16 @@ type PlaylistProps = {
 const Playlist = ({ player, listRef }: PlaylistProps) => {
   const { handleSurahPress, playlistData, selectedSurah } = player;
   const { isDark } = useSettings();
-  const { i18n } = useTranslation();
+  const { width } = useWindowDimensions();
+  const typeScale = getTvTypeScale(width);
+  const { t, i18n } = useTranslation();
 
-  const isArabic = i18n.language === 'ar';
-  const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const isRTL = i18n.dir() === 'rtl';
+  const panelWidth = Math.min(320, Math.round(width * 0.3));
+  const styles = useMemo(
+    () => createStyles(isDark, isRTL, panelWidth, typeScale),
+    [isDark, isRTL, panelWidth, typeScale],
+  );
 
   useEffect(() => {
     if (selectedSurah === null && playlistData.length > 0) {
@@ -61,7 +68,6 @@ const Playlist = ({ player, listRef }: PlaylistProps) => {
               styles.surahCard,
               isActive && styles.surahCardSelected,
               showFocus && styles.surahCardFocused,
-              isArabic && styles.surahCardArabic,
             ]}
           >
             <View
@@ -84,9 +90,13 @@ const Playlist = ({ player, listRef }: PlaylistProps) => {
 
             <Text
               numberOfLines={1}
-              style={[styles.surahName, showFocus && styles.surahNameFocused]}
+              style={[
+                styles.surahName,
+                showFocus && styles.surahNameFocused,
+                isActive && styles.surahNameSelected,
+              ]}
             >
-              {isArabic ? item.name : item.englishName}
+              {isRTL ? item.name : item.englishName}
             </Text>
           </View>
         );
@@ -97,7 +107,7 @@ const Playlist = ({ player, listRef }: PlaylistProps) => {
   return (
     <View style={styles.playlistPanel}>
       <View style={styles.playlistHeaderRow}>
-        <Text style={styles.playlistTitle}>Playlist</Text>
+        <Text style={styles.playlistTitle}>{t('playlist')}</Text>
       </View>
 
       <View style={styles.playlistBody}>
@@ -117,29 +127,39 @@ const Playlist = ({ player, listRef }: PlaylistProps) => {
   );
 };
 
-function createStyles(isDark: boolean) {
-  const { cardBg, textPrimary, textSecondary } = getThemeColors(isDark);
+function createStyles(
+  isDark: boolean,
+  isRTL: boolean,
+  panelWidth: number,
+  typeScale: TvTypeScale,
+) {
+  const { cardBg, focusBg, border, ring, textPrimary, textSecondary } =
+    getThemeColors(isDark);
 
   return StyleSheet.create({
     playlistPanel: {
       backgroundColor: cardBg,
       borderRadius: 12,
+      borderWidth: 1,
+      borderColor: border,
       height: '100%',
-      marginLeft: 12,
       overflow: 'hidden',
-      width: 320,
+      width: panelWidth,
     },
     playlistHeaderRow: {
+      direction: isRTL ? 'rtl' : 'ltr',
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'space-between',
       paddingHorizontal: 16,
-      paddingVertical: 10,
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: border,
     },
     playlistTitle: {
       color: textPrimary,
-      fontSize: 14,
-      fontWeight: '600',
+      fontSize: typeScale.body,
+      fontWeight: '700',
     },
     playlistBody: {
       flex: 1,
@@ -148,68 +168,66 @@ function createStyles(isDark: boolean) {
       paddingBottom: 8,
       paddingTop: 8,
     },
-
     surahCard: {
+      direction: isRTL ? 'rtl' : 'ltr',
       alignItems: 'center',
       backgroundColor: cardBg,
       flexDirection: 'row',
       height: SURAH_ITEM_HEIGHT,
-      paddingHorizontal: 8,
+      paddingHorizontal: 12,
+      gap: 10,
+      borderWidth: TV_FOCUS_RING_WIDTH,
+      borderColor: 'transparent',
+      borderRadius: 8,
       width: '100%',
     },
     surahCardFocused: {
-      backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
-      borderColor: colorPrimary,
-      borderWidth: 1,
+      backgroundColor: focusBg,
+      borderColor: ring,
     },
     surahCardSelected: {
       backgroundColor: colorPrimary,
+      borderColor: colorPrimary,
     },
-
-    // Number wrapper
     surahNumberWrapper: {
       alignItems: 'center',
-      height: 28,
+      height: 30,
       justifyContent: 'center',
-      marginRight: 10,
-      width: 28,
+      width: 32,
+      borderRadius: 15,
     },
     surahNumberWrapperFocused: {
       backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-      borderRadius: 14,
     },
     surahNumberWrapperSelected: {
-      backgroundColor: colorPrimary,
-      borderRadius: 14,
+      backgroundColor: 'rgba(17,17,17,0.16)',
     },
-
-    surahCardArabic: {
-      flexDirection: 'row-reverse',
-    },
-
-    // Number text
     surahNumber: {
-      fontSize: 12,
-      fontWeight: '500',
+      fontSize: typeScale.caption,
+      fontWeight: '600',
       color: textSecondary,
       textAlign: 'center',
     },
     surahNumberFocused: {
-      color: colorPrimary,
+      color: ring,
     },
     surahNumberSelected: {
-      color: textSecondary,
-      fontWeight: '600',
+      color: '#111111',
+      fontWeight: '700',
     },
-
-    // Surah name
     surahName: {
       color: textPrimary,
       flexShrink: 1,
-      fontSize: 14,
+      fontSize: typeScale.body,
+      fontWeight: '500',
     },
     surahNameFocused: {
-      color: colorPrimary,
+      color: ring,
+      fontWeight: '600',
+    },
+    surahNameSelected: {
+      color: '#111111',
+      fontWeight: '700',
     },
   });
 }

@@ -26,14 +26,20 @@ import {
   TV_SAFE_AREA,
 } from '../constants/tv-tokens';
 import { useFavorites } from '../context/favorites.context';
+import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
 import { useItemHeight } from '../hooks/ise-item-height';
 import { useReciterGridLayout } from '../hooks/use-reciter-grid-layout';
 import { useRecitersLoader } from '../hooks/use-reciters-loader';
 import { Reciter } from '../types';
-import { buildHomeShelves } from '../utils/home-shelves';
 
-function createStyles(bg: string, textPrimary: string, titleFontSize: number) {
+function createStyles(
+  bg: string,
+  textPrimary: string,
+  titleFontSize: number,
+  bodyFontSize: number,
+  isRTL: boolean,
+) {
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -41,27 +47,49 @@ function createStyles(bg: string, textPrimary: string, titleFontSize: number) {
       paddingHorizontal: TV_SAFE_AREA.inline,
       paddingVertical: TV_SAFE_AREA.block,
     },
-    header: { flex: 0, marginBottom: 12 },
     title: {
       color: textPrimary,
       fontSize: titleFontSize,
       fontWeight: '700',
+      textAlign: isRTL ? 'right' : 'left',
+      marginBottom: 14,
+      paddingHorizontal: 10,
     },
-    shelves: { flex: 1 },
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    centerText: { color: textPrimary, marginTop: 10, fontSize: 18 },
-    errorText: { color: textPrimary, fontSize: 18, textAlign: 'center' },
+    scroll: {
+      flex: 1,
+    },
+    content: {
+      paddingBottom: 24,
+    },
+    center: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: bg,
+    },
+    centerText: {
+      color: textPrimary,
+      marginTop: 10,
+      fontSize: bodyFontSize,
+    },
+    errorText: {
+      color: textPrimary,
+      fontSize: bodyFontSize,
+      textAlign: 'center',
+      marginBottom: 8,
+    },
   });
 }
 
-/** Favorites destination with the personal rails moved off Home. */
+/** Library destination showing all personal Favorites and Recently played. */
 export default function FavoritesScreen() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.dir() === 'rtl';
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  const { favorites, favoriteCounts } = useFavorites();
+  const { favorites } = useFavorites();
+  const { recentlyPlayed } = useRecentlyPlayed();
   const { enabledSources, isDark, cacheEpoch } = useSettings();
 
   const enabledSourcesRef = useRef(enabledSources);
@@ -99,46 +127,45 @@ export default function FavoritesScreen() {
   const myFavoritedReciters = useMemo(() => {
     if (!reciters.length || !favorites.length) return [];
     const favoriteSet = new Set(favorites);
-    return reciters
-      .filter((reciter) => favoriteSet.has(String(reciter.id)))
-      .sort((a, b) => a.name.localeCompare(b.name, lang));
+    const seen = new Set<string>();
+    const result: Reciter[] = [];
+    for (const reciter of reciters) {
+      const id = String(reciter.id);
+      if (!favoriteSet.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      result.push(reciter);
+    }
+    return result.sort((a, b) => a.name.localeCompare(b.name, lang));
   }, [reciters, favorites, lang]);
 
-  const mostFavoritedReciters = useMemo(() => {
-    const unique = new Map<string, Reciter>();
+  const recentlyPlayedReciters = useMemo(() => {
+    if (!reciters.length || !recentlyPlayed.length) return [];
+    const reciterMap = new Map<string, Reciter>();
     reciters.forEach((reciter) => {
       const id = String(reciter.id);
-      if (!unique.has(id)) unique.set(id, reciter);
+      if (!reciterMap.has(id)) reciterMap.set(id, reciter);
     });
-    return Array.from(unique.values())
-      .filter((reciter) => (favoriteCounts[String(reciter.id)] ?? 0) > 0)
-      .sort(
-        (a, b) =>
-          (favoriteCounts[String(b.id)] ?? 0) -
-          (favoriteCounts[String(a.id)] ?? 0),
-      )
-      .slice(0, 10);
-  }, [reciters, favoriteCounts]);
 
-  const shelves = useMemo(
-    () =>
-      buildHomeShelves({
-        recentlyPlayed: [],
-        mostViewed: [],
-        myFavorites: myFavoritedReciters,
-        favoritesLimit: myFavoritedReciters.length,
-      }),
-    [myFavoritedReciters],
-  );
+    const seen = new Set<string>();
+    const result: Reciter[] = [];
+    for (const item of recentlyPlayed) {
+      if (seen.has(item.reciterId)) continue;
+      const match = reciterMap.get(item.reciterId);
+      if (!match) continue;
+      seen.add(item.reciterId);
+      result.push(match);
+    }
+    return result;
+  }, [reciters, recentlyPlayed]);
 
   const { bg, textPrimary, errorPrimary } = getThemeColors(isDark);
   const typeScale = getTvTypeScale(width);
-  const { title: titleFontSize } = typeScale;
   const { itemWidth } = useReciterGridLayout(width - TV_RAIL_WIDTH);
   const { itemHeight } = useItemHeight();
   const styles = useMemo(
-    () => createStyles(bg, textPrimary, titleFontSize),
-    [bg, textPrimary, titleFontSize],
+    () =>
+      createStyles(bg, textPrimary, typeScale.display, typeScale.body, isRTL),
+    [bg, textPrimary, typeScale.display, typeScale.body, isRTL],
   );
 
   if (loading) {
@@ -160,7 +187,9 @@ export default function FavoritesScreen() {
     );
   }
 
-  const hasShelves = shelves.length > 0 || mostFavoritedReciters.length > 0;
+  const hasFavorites = myFavoritedReciters.length > 0;
+  const hasRecent = recentlyPlayedReciters.length > 0;
+  const hasContent = hasFavorites || hasRecent;
 
   return (
     <View style={styles.container}>
@@ -169,17 +198,14 @@ export default function FavoritesScreen() {
           {t('sources_unavailable')}
         </Text>
       )}
-      <SpatialNavigationScrollView style={styles.header} offsetFromStart={20}>
-        <Text style={styles.title}>{t('favorites')}</Text>
-      </SpatialNavigationScrollView>
-      <SpatialNavigationView direction="vertical" style={styles.shelves}>
-        {hasShelves ? (
-          <>
-            {shelves.map((shelf, index) => (
+      <Text style={styles.title}>{t('library')}</Text>
+      {hasContent ? (
+        <SpatialNavigationScrollView style={styles.scroll} offsetFromStart={48}>
+          <SpatialNavigationView direction="vertical" style={styles.content}>
+            {hasFavorites && (
               <SectionFeatured
-                key={shelf.id}
-                title={`${t(shelf.titleKey)} (${shelf.reciters.length})`}
-                reciters={shelf.reciters}
+                title={`${t('favorites')} (${myFavoritedReciters.length})`}
+                reciters={myFavoritedReciters}
                 variant="popular"
                 itemWidth={itemWidth}
                 itemHeight={itemHeight}
@@ -189,33 +215,35 @@ export default function FavoritesScreen() {
                 showRecentTag={false}
                 onReciterPress={handleReciterPress}
                 textPrimary={textPrimary}
-                preferredFocus={index === 0}
-              />
-            ))}
-            {mostFavoritedReciters.length > 0 && (
-              <SectionFeatured
-                title={`${t('most_favorited')} (${mostFavoritedReciters.length})`}
-                reciters={mostFavoritedReciters}
-                variant="popular"
-                itemWidth={itemWidth}
-                itemHeight={itemHeight}
-                typeScale={typeScale}
-                isDark={isDark}
-                isRTL={isRTL}
-                showRecentTag={false}
-                onReciterPress={handleReciterPress}
-                textPrimary={textPrimary}
+                preferredFocus
               />
             )}
-          </>
-        ) : (
-          <EmptyState
-            icon="heart-outline"
-            title={t('favorites_empty_title')}
-            message={t('favorites_empty_message')}
-          />
-        )}
-      </SpatialNavigationView>
+            {hasRecent && (
+              <SectionFeatured
+                title={`${t('recently_played')} (${recentlyPlayedReciters.length})`}
+                reciters={recentlyPlayedReciters}
+                variant="wide"
+                itemWidth={itemWidth}
+                itemHeight={itemHeight}
+                typeScale={typeScale}
+                isDark={isDark}
+                isRTL={isRTL}
+                showRecentTag
+                recentBadgeLabel={t('recently_played_badge')}
+                onReciterPress={handleReciterPress}
+                textPrimary={textPrimary}
+                preferredFocus={!hasFavorites}
+              />
+            )}
+          </SpatialNavigationView>
+        </SpatialNavigationScrollView>
+      ) : (
+        <EmptyState
+          icon="library-outline"
+          title={t('library_empty_title')}
+          message={t('library_empty_message')}
+        />
+      )}
     </View>
   );
 }

@@ -6,24 +6,37 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { useColorScheme } from 'react-native';
+import { AccessibilityInfo, useColorScheme } from 'react-native';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import i18n from '../i18n';
 import { clearCache } from '../services/audio-cache';
 import { clearItqanPlaylistCache } from '../services/reciters/itqan-playlist-cache';
 import { resetQuranFoundationCache } from '../services/reciters/quranfoundation.adapter';
 import { clearRecitersCache } from '../services/reciters-cache';
 import { LinkSource } from '../types';
+import { PLAYBACK_SPEEDS, type PlaybackSpeed } from '../utils/playback-speed';
 import {
   migrateEnabledSources,
   SETTINGS_MIGRATION_VERSION,
 } from '../utils/settings-migration';
+import {
+  type LanguagePreference,
+  type ReduceMotionPreference,
+  resolveDeviceLanguage,
+  resolveEffectiveLanguage,
+  resolveEffectiveReduceMotion,
+  resolveEffectiveTheme,
+} from '../utils/system-settings';
 
 const SETTINGS_STORAGE_KEY = '@open_tarteel_settings';
 const SETTINGS_VERSION_STORAGE_KEY = '@open_tarteel_settings_version';
 const THEME_STORAGE_KEY = '@open_tarteel_theme';
 const KEEP_AWAKE_STORAGE_KEY = '@open_tarteel_keep_awake';
+const LANGUAGE_STORAGE_KEY = '@open_tarteel_language';
+const REDUCE_MOTION_STORAGE_KEY = '@open_tarteel_reduce_motion';
+const DEFAULT_SPEED_STORAGE_KEY = '@open_tarteel_default_speed';
 
 // Typed as Record<LinkSource, …> so a newly added source cannot be forgotten
 // here without a compile error. MP3Quran v4 stays opt-in because its upstream
@@ -44,7 +57,18 @@ type SettingsContextValue = {
   toggleSource: (source: string) => Promise<void>;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
+  resolvedTheme: 'dark' | 'light';
   isDark: boolean;
+  languageMode: LanguagePreference;
+  setLanguageMode: (mode: LanguagePreference) => void;
+  deviceLanguage: 'ar' | 'en';
+  resolvedLanguage: 'ar' | 'en';
+  reduceMotionMode: ReduceMotionPreference;
+  setReduceMotionMode: (mode: ReduceMotionPreference) => void;
+  systemReduceMotion: boolean;
+  reduceMotion: boolean;
+  defaultPlaybackSpeed: PlaybackSpeed;
+  setDefaultPlaybackSpeed: (speed: PlaybackSpeed) => void;
   keepScreenAwake: boolean;
   toggleKeepScreenAwake: () => void;
   cacheEpoch: number;
@@ -55,11 +79,19 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const systemColorScheme = useColorScheme();
+  const deviceLanguage = useMemo(() => resolveDeviceLanguage(), []);
 
   const [enabledSources, setEnabledSources] = useState<Record<string, boolean>>(
     DEFAULT_ENABLED_SOURCES,
   );
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
+  const [languageMode, setLanguageModeState] =
+    useState<LanguagePreference>('system');
+  const [reduceMotionMode, setReduceMotionModeState] =
+    useState<ReduceMotionPreference>('system');
+  const [systemReduceMotion, setSystemReduceMotion] = useState(false);
+  const [defaultPlaybackSpeed, setDefaultPlaybackSpeedState] =
+    useState<PlaybackSpeed>(1);
   const [keepScreenAwake, setKeepScreenAwake] = useState<boolean>(true);
   const [cacheEpoch, setCacheEpoch] = useState(0);
 
@@ -124,11 +156,93 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         }
       })
       .catch(() => {});
+
+    AsyncStorage.getItem(LANGUAGE_STORAGE_KEY)
+      .then((stored) => {
+        if (stored === 'system' || stored === 'en' || stored === 'ar') {
+          setLanguageModeState(stored);
+        }
+      })
+      .catch(() => {});
+
+    AsyncStorage.getItem(REDUCE_MOTION_STORAGE_KEY)
+      .then((stored) => {
+        if (stored === 'system' || stored === 'on' || stored === 'off') {
+          setReduceMotionModeState(stored);
+        }
+      })
+      .catch(() => {});
+
+    AsyncStorage.getItem(DEFAULT_SPEED_STORAGE_KEY)
+      .then((stored) => {
+        if (stored !== null) {
+          const parsed = Number(stored);
+          if (PLAYBACK_SPEEDS.includes(parsed as PlaybackSpeed)) {
+            setDefaultPlaybackSpeedState(parsed as PlaybackSpeed);
+          }
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (mounted) setSystemReduceMotion(enabled);
+      })
+      .catch(() => {});
+
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      (enabled) => {
+        setSystemReduceMotion(enabled);
+      },
+    );
+
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
+
+  const resolvedLanguage = resolveEffectiveLanguage(
+    languageMode,
+    deviceLanguage,
+  );
+  const resolvedTheme = resolveEffectiveTheme(themeMode, systemColorScheme);
+  const isDark = resolvedTheme === 'dark';
+  const reduceMotion = resolveEffectiveReduceMotion(
+    reduceMotionMode,
+    systemReduceMotion,
+  );
+
+  useEffect(() => {
+    if (i18n.language !== resolvedLanguage) {
+      i18n.changeLanguage(resolvedLanguage).catch(() => {});
+    }
+  }, [resolvedLanguage]);
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
     setThemeModeState(mode);
     AsyncStorage.setItem(THEME_STORAGE_KEY, mode).catch(() => {});
+  }, []);
+
+  const setLanguageMode = useCallback((mode: LanguagePreference) => {
+    setLanguageModeState(mode);
+    AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, mode).catch(() => {});
+  }, []);
+
+  const setReduceMotionMode = useCallback((mode: ReduceMotionPreference) => {
+    setReduceMotionModeState(mode);
+    AsyncStorage.setItem(REDUCE_MOTION_STORAGE_KEY, mode).catch(() => {});
+  }, []);
+
+  const setDefaultPlaybackSpeed = useCallback((speed: PlaybackSpeed) => {
+    setDefaultPlaybackSpeedState(speed);
+    AsyncStorage.setItem(DEFAULT_SPEED_STORAGE_KEY, String(speed)).catch(
+      () => {},
+    );
   }, []);
 
   const toggleKeepScreenAwake = useCallback(() => {
@@ -140,11 +254,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       return newValue;
     });
   }, []);
-
-  const isDark =
-    themeMode === 'system'
-      ? systemColorScheme !== 'light'
-      : themeMode === 'dark';
 
   const isSourceEnabled = useCallback(
     (source: string) => {
@@ -192,7 +301,18 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       toggleSource,
       themeMode,
       setThemeMode,
+      resolvedTheme,
       isDark,
+      languageMode,
+      setLanguageMode,
+      deviceLanguage,
+      resolvedLanguage,
+      reduceMotionMode,
+      setReduceMotionMode,
+      systemReduceMotion,
+      reduceMotion,
+      defaultPlaybackSpeed,
+      setDefaultPlaybackSpeed,
       keepScreenAwake,
       toggleKeepScreenAwake,
       cacheEpoch,
@@ -204,7 +324,18 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       toggleSource,
       themeMode,
       setThemeMode,
+      resolvedTheme,
       isDark,
+      languageMode,
+      setLanguageMode,
+      deviceLanguage,
+      resolvedLanguage,
+      reduceMotionMode,
+      setReduceMotionMode,
+      systemReduceMotion,
+      reduceMotion,
+      defaultPlaybackSpeed,
+      setDefaultPlaybackSpeed,
       keepScreenAwake,
       toggleKeepScreenAwake,
       cacheEpoch,

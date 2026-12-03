@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -21,7 +22,9 @@ import {
 } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import {
+  SpatialNavigationFocusableView,
   type SpatialNavigationNodeRef,
+  SpatialNavigationScrollView,
   SpatialNavigationView,
   SpatialNavigationVirtualizedGrid,
   type SpatialNavigationVirtualizedListRef,
@@ -31,66 +34,58 @@ import EmptyState from '../components/empty-state';
 import ReciterCard from '../components/reciter-card';
 import RetryButton from '../components/retry-button';
 import SearchInput from '../components/search-input';
-import SectionFilters from '../components/section-filters';
-import SectionLetterFilter from '../components/section-letter-filter';
+import { RIWAYA_FILTER_VALUES } from '../components/section-filters';
+import { ACTIVE_SOURCES } from '../config/providers';
 import {
   colorPrimary,
   getThemeColors,
   getTvTypeScale,
+  TV_FOCUS_RING_WIDTH,
+  TV_FOCUS_SCALE,
   TV_RAIL_WIDTH,
   TV_SAFE_AREA,
+  type TvTypeScale,
 } from '../constants/tv-tokens';
+import { useFavorites } from '../context/favorites.context';
 import { useSettings } from '../context/settings.context';
 import { useItemHeight } from '../hooks/ise-item-height';
 import { useDebouncedValue } from '../hooks/use-debounced-value';
-import { useReciterGridLayout } from '../hooks/use-reciter-grid-layout';
 import { useRecitersLoader } from '../hooks/use-reciters-loader';
-import { Reciter, Riwaya } from '../types';
+import { useViewCounts } from '../hooks/use-view-counts';
+import { LinkSource, Reciter, Riwaya } from '../types';
+import {
+  filterBrowseReciters,
+  getAlphabetForScript,
+} from '../utils/browse-filters';
 import { resolveBrowseFocusRow } from '../utils/browse-grid-focus';
 import {
   getVirtualGridRowContainerStyle,
   getVirtualGridRowHeight,
 } from '../utils/home-grid-metrics';
+import { type HomeSortMode, NEXT_HOME_SORT } from '../utils/home-sort';
 import {
   buildReciterSearchIndex,
   searchReciters,
 } from '../utils/reciter-search';
 import { getRiwayaLabelKey } from '../utils/riwaya-label';
 import { resolveRiwayaParam } from '../utils/riwaya-param';
-import { normalizeArabicLetter, normalizeSearchText } from '../utils/search';
+import { normalizeSearchText } from '../utils/search';
 import { getSourceLabelKey } from '../utils/source-label';
 
-function createStyles(
-  bg: string,
-  textPrimary: string,
-  titleFontSize: number,
-  filterRowHeight: number,
-) {
-  return StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: bg,
-      paddingHorizontal: TV_SAFE_AREA.inline,
-      paddingVertical: TV_SAFE_AREA.block,
-    },
-    // SpatialNavigationScrollView forces `flex: 1`, so wrap horizontal chip
-    // rows in fixed-height boxes to preserve their vertical footprint.
-    filterRowBox: {
-      height: filterRowHeight,
-      flexShrink: 0,
-      marginBottom: 8,
-    },
-    gridViewport: { flex: 1, overflow: 'hidden', paddingTop: 4 },
-    title: {
-      color: textPrimary,
-      fontSize: titleFontSize,
-      fontWeight: '700',
-      marginBottom: 8,
-    },
-    center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-    centerText: { color: textPrimary, marginTop: 10, fontSize: 18 },
-    errorText: { color: textPrimary, fontSize: 18, textAlign: 'center' },
-  });
+const PANEL_GAP = 16;
+
+const SORT_LABEL_KEY: Record<HomeSortMode, string> = {
+  most_listened: 'sort_most_listened',
+  most_favorited: 'sort_most_favorited',
+  az: 'sort_az',
+};
+
+function chunkItems<T>(items: readonly T[], perRow: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += perRow) {
+    rows.push(items.slice(i, i + perRow));
+  }
+  return rows;
 }
 
 /** The grid registers first and steals default focus; retry until the tree is ready. */
@@ -113,15 +108,219 @@ function focusGridRowWhenReady(
   }
 }
 
-/** Dedicated TV search and filter screen. */
+function createStyles(
+  isDark: boolean,
+  isRTL: boolean,
+  typeScale: TvTypeScale,
+  panelWidth: number,
+) {
+  const { bg, cardBg, focusBg, border, ring, textPrimary, textSecondary } =
+    getThemeColors(isDark);
+
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: bg,
+      paddingHorizontal: TV_SAFE_AREA.inline,
+      paddingVertical: TV_SAFE_AREA.block,
+    },
+    layoutLtr: {
+      flex: 1,
+      direction: 'ltr',
+      flexDirection: 'row',
+      gap: PANEL_GAP,
+    },
+    layoutRtl: {
+      flex: 1,
+      direction: 'rtl',
+      flexDirection: 'row',
+      gap: PANEL_GAP,
+    },
+    filterPanel: {
+      width: panelWidth,
+      flexShrink: 0,
+      height: '100%',
+    },
+    filterScroll: {
+      flex: 1,
+    },
+    filterContent: {
+      paddingHorizontal: 8,
+      paddingVertical: 6,
+      paddingBottom: 24,
+    },
+    sectionLabel: {
+      color: textSecondary,
+      fontSize: typeScale.caption,
+      fontWeight: '700',
+      textTransform: 'uppercase',
+      textAlign: isRTL ? 'right' : 'left',
+      marginTop: 10,
+      marginBottom: 6,
+    },
+    chipRowLtr: {
+      direction: 'ltr',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: 6,
+    },
+    chipRowRtl: {
+      direction: 'rtl',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginBottom: 6,
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      minHeight: typeScale.minTarget,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 8,
+      backgroundColor: cardBg,
+      borderWidth: TV_FOCUS_RING_WIDTH,
+      borderColor: border,
+    },
+    chipSelected: {
+      backgroundColor: colorPrimary,
+      borderColor: colorPrimary,
+    },
+    chipFocused: {
+      backgroundColor: focusBg,
+      borderColor: ring,
+      transform: [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
+    },
+    chipSelectedFocused: {
+      backgroundColor: colorPrimary,
+      borderColor: textPrimary,
+      transform: [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
+    },
+    chipText: {
+      color: textPrimary,
+      fontSize: typeScale.caption,
+      fontWeight: '600',
+    },
+    chipTextSelected: {
+      color: '#111111',
+    },
+    resultsPane: {
+      flex: 1,
+    },
+    resultsHeaderLtr: {
+      direction: 'ltr',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      marginBottom: 6,
+    },
+    resultsHeaderRtl: {
+      direction: 'rtl',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      marginBottom: 6,
+    },
+    title: {
+      color: textPrimary,
+      fontSize: typeScale.title,
+      fontWeight: '700',
+    },
+    gridViewport: {
+      flex: 1,
+      overflow: 'hidden',
+      paddingTop: 4,
+    },
+    center: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: bg,
+    },
+    centerText: {
+      color: textPrimary,
+      marginTop: 10,
+      fontSize: typeScale.body,
+    },
+    errorText: {
+      color: textPrimary,
+      fontSize: typeScale.body,
+      textAlign: 'center',
+      marginBottom: 8,
+    },
+  });
+}
+
+type BrowseChipProps = {
+  label: string;
+  selected?: boolean;
+  iconName?: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  styles: ReturnType<typeof createStyles>;
+  textColor: string;
+  iconSize: number;
+};
+
+const BrowseChip = ({
+  label,
+  selected = false,
+  iconName,
+  onPress,
+  styles,
+  textColor,
+  iconSize,
+}: BrowseChipProps) => (
+  <SpatialNavigationFocusableView onSelect={onPress}>
+    {({ isFocused }) => (
+      <Pressable
+        style={[
+          styles.chip,
+          selected && styles.chipSelected,
+          isFocused &&
+            (selected ? styles.chipSelectedFocused : styles.chipFocused),
+        ]}
+        focusable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}${selected ? ' selected' : ''}`}
+        onPress={onPress}
+      >
+        {iconName && (
+          <Ionicons
+            name={iconName}
+            size={iconSize}
+            color={selected ? '#111111' : textColor}
+          />
+        )}
+        <Text
+          style={[styles.chipText, selected && styles.chipTextSelected]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    )}
+  </SpatialNavigationFocusableView>
+);
+
+/** Dedicated TV search and filter screen with leading filter panel. */
 export default function BrowseScreen() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.dir() === 'rtl';
-  const script: 'ar' | 'en' = isRTL ? 'ar' : 'en';
-  const lang = i18n.language === 'ar' ? 'ar' : 'en';
+  const lang: 'ar' | 'en' = i18n.language === 'ar' ? 'ar' : 'en';
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { width } = useWindowDimensions();
+  const { viewCounts } = useViewCounts();
+  const { favoriteCounts } = useFavorites();
   const { enabledSources, isDark, cacheEpoch } = useSettings();
 
   const enabledSourcesRef = useRef(enabledSources);
@@ -153,7 +352,12 @@ export default function BrowseScreen() {
   const [selectedRiwaya, setSelectedRiwaya] = useState<Riwaya | 'all'>(
     initialRiwaya,
   );
+  const [selectedSource, setSelectedSource] = useState<LinkSource | 'all'>(
+    'all',
+  );
+  const [script, setScript] = useState<'ar' | 'en'>(isRTL ? 'ar' : 'en');
   const [selectedLetter, setSelectedLetter] = useState<string>('all');
+  const [sortMode, setSortMode] = useState<HomeSortMode>('az');
   const [searchFocused, setSearchFocused] = useState(false);
   const wasSearchFocusedRef = useRef(false);
   const debouncedQuery = useDebouncedValue(searchQuery, 150);
@@ -163,40 +367,71 @@ export default function BrowseScreen() {
     setSelectedRiwaya(initialRiwaya);
   }, [initialQuery, initialRiwaya]);
 
+  // Language seeds the default script; the script toggle can still override it.
+  useEffect(() => {
+    setScript(isRTL ? 'ar' : 'en');
+    setSelectedLetter('all');
+  }, [i18n.language, isRTL]);
+
   const handleRetry = useCallback(() => {
     loadReciters(lang);
   }, [lang, loadReciters]);
 
-  const { bg, textPrimary, errorPrimary } = getThemeColors(isDark);
-  const typeScale = getTvTypeScale(width);
-  const { title: titleFontSize } = typeScale;
-  const filterRowHeight = typeScale.minTarget + 20;
-  const styles = useMemo(
-    () => createStyles(bg, textPrimary, titleFontSize, filterRowHeight),
-    [bg, textPrimary, titleFontSize, filterRowHeight],
-  );
+  const handleSelectScript = useCallback((nextScript: 'ar' | 'en') => {
+    setScript(nextScript);
+    setSelectedLetter('all');
+  }, []);
 
   const handleSelectRiwaya = useCallback((riwaya: Riwaya | 'all') => {
     setSelectedRiwaya(riwaya);
     setSelectedLetter('all');
   }, []);
 
-  const riwayaFilteredReciters = useMemo(
+  const handleSelectSource = useCallback((source: LinkSource | 'all') => {
+    setSelectedSource(source);
+    setSelectedLetter('all');
+  }, []);
+
+  const handleCycleSort = useCallback(() => {
+    setSortMode((prev) => NEXT_HOME_SORT[prev]);
+  }, []);
+
+  const { textPrimary } = getThemeColors(isDark);
+  const typeScale = getTvTypeScale(width);
+  const availableWidth = width - TV_RAIL_WIDTH - TV_SAFE_AREA.inline * 2;
+  const panelWidth =
+    availableWidth >= 1100
+      ? 540
+      : Math.max(260, Math.round(availableWidth * 0.38));
+
+  const styles = useMemo(
+    () => createStyles(isDark, isRTL, typeScale, panelWidth),
+    [isDark, isRTL, typeScale, panelWidth],
+  );
+
+  const catalogFiltered = useMemo(
     () =>
-      selectedRiwaya === 'all'
-        ? reciters
-        : reciters.filter(
-            (reciter) => reciter.moshaf.riwaya === selectedRiwaya,
-          ),
-    [reciters, selectedRiwaya],
+      reciters.filter((reciter) => {
+        if (
+          selectedRiwaya !== 'all' &&
+          reciter.moshaf.riwaya !== selectedRiwaya
+        ) {
+          return false;
+        }
+        if (selectedSource !== 'all' && reciter.source !== selectedSource) {
+          return false;
+        }
+        return true;
+      }),
+    [reciters, selectedRiwaya, selectedSource],
   );
 
   const baseList = useMemo(
     () =>
-      riwayaFilteredReciters
+      catalogFiltered
         .slice()
         .sort((a, b) => a.name.localeCompare(b.name, lang)),
-    [riwayaFilteredReciters, lang],
+    [catalogFiltered, lang],
   );
 
   const searchIndex = useMemo(
@@ -204,45 +439,44 @@ export default function BrowseScreen() {
     [baseList, lang],
   );
 
-  const letters = useMemo(() => {
-    const result = new Set<string>();
-    baseList.forEach((reciter) => {
-      let char = reciter.name.charAt(0);
-      if (!char || !/[A-Za-z\u0600-\u06FF]/.test(char)) return;
-      if (lang === 'ar') char = normalizeArabicLetter(char);
-      else char = char.toUpperCase();
-      result.add(char);
-    });
-    return Array.from(result).sort((a, b) =>
-      a.localeCompare(b, lang === 'ar' ? 'ar' : undefined),
-    );
-  }, [baseList, lang]);
-
   const filteredReciters = useMemo(() => {
     const normalizedQuery = normalizeSearchText(searchQuery, lang);
     if (!normalizedQuery.length) {
-      if (!selectedLetter || selectedLetter === 'all') return baseList;
-      return baseList.filter((reciter) => {
-        const first = reciter.name.charAt(0);
-        if (lang === 'ar') {
-          return normalizeArabicLetter(first) === selectedLetter;
-        }
-        return first.toUpperCase() === selectedLetter.toUpperCase();
+      return filterBrowseReciters({
+        reciters: catalogFiltered,
+        selectedRiwaya: 'all',
+        selectedSource: 'all',
+        selectedLetter,
+        script,
+        sortMode,
+        viewCounts,
+        favoriteCounts,
+        lang,
       });
     }
     return searchReciters(searchIndex, debouncedQuery, lang);
   }, [
-    baseList,
+    catalogFiltered,
     searchIndex,
     searchQuery,
     debouncedQuery,
     lang,
     selectedLetter,
+    script,
+    sortMode,
+    viewCounts,
+    favoriteCounts,
   ]);
 
-  const { cardsPerRow, itemWidth } = useReciterGridLayout(
-    width - TV_RAIL_WIDTH,
-  );
+  const gridWidth = Math.max(0, availableWidth - panelWidth - PANEL_GAP);
+  const gridColumns = gridWidth >= 820 ? 3 : gridWidth >= 380 ? 2 : 1;
+  const itemWidth = useMemo(() => {
+    const gutter = 12 * (gridColumns - 1);
+    const usable = gridWidth - 24 - gutter;
+    const widthPerCard = Math.floor(usable / gridColumns);
+    return widthPerCard > 0 ? widthPerCard : 200;
+  }, [gridWidth, gridColumns]);
+
   const { itemHeight } = useItemHeight();
   const gridItemStyle = useMemo(
     () => ({ width: itemWidth, paddingTop: 8, paddingBottom: 4 }),
@@ -251,7 +485,24 @@ export default function BrowseScreen() {
   const gridRef = useRef<SpatialNavigationVirtualizedListRef>(null!);
   const searchFocusRef = useRef<SpatialNavigationNodeRef | null>(null);
   const reciterCount = filteredReciters.length;
-  const gridKey = `${selectedRiwaya}-${selectedLetter}-${debouncedQuery}-${isRTL}-${cardsPerRow}`;
+  const gridKey = `${selectedRiwaya}-${selectedSource}-${selectedLetter}-${script}-${sortMode}-${debouncedQuery}-${isRTL}-${gridColumns}`;
+
+  const letterRows = useMemo(() => {
+    const letters = ['all', ...getAlphabetForScript(script)];
+    const perRow = panelWidth >= 460 ? 7 : 4;
+    return chunkItems(letters, perRow);
+  }, [script, panelWidth]);
+
+  const riwayaRows = useMemo(() => {
+    const items: (Riwaya | 'all')[] = ['all', ...RIWAYA_FILTER_VALUES];
+    const perRow = panelWidth >= 460 ? 3 : 2;
+    return chunkItems(items, perRow);
+  }, [panelWidth]);
+
+  const sourceRows = useMemo(() => {
+    const items: (LinkSource | 'all')[] = ['all', ...ACTIVE_SOURCES];
+    return chunkItems(items, 2);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -263,7 +514,7 @@ export default function BrowseScreen() {
   );
 
   // Only move focus to the grid when exiting an active text-input search;
-  // clicking a Riwaya/letter filter chip keeps focus on the chip bar.
+  // clicking filter chips keeps focus inside the filter panel.
   useEffect(() => {
     const justLeftSearch = wasSearchFocusedRef.current && !searchFocused;
     wasSearchFocusedRef.current = searchFocused;
@@ -306,80 +557,195 @@ export default function BrowseScreen() {
   if (error) {
     return (
       <View style={styles.center}>
-        <Ionicons name="alert-circle" size={48} color={errorPrimary} />
+        <Ionicons name="alert-circle" size={48} color={textPrimary} />
         <Text style={styles.errorText}>{error}</Text>
         <RetryButton onPress={handleRetry} />
       </View>
     );
   }
 
-  return (
-    <SpatialNavigationView direction="vertical" style={styles.container}>
-      {sourceWarning}
-      <SearchInput
-        focusRef={searchFocusRef}
-        value={searchQuery}
-        onChangeText={setSearchQuery}
-        onFocusChange={setSearchFocused}
-        isDark={isDark}
-      />
-      <View style={styles.filterRowBox}>
-        <SectionFilters
-          selectedRiwaya={selectedRiwaya}
-          onSelectRiwaya={handleSelectRiwaya}
-          isRTL={isRTL}
-        />
-      </View>
-      <View style={styles.filterRowBox}>
-        <SectionLetterFilter
-          letters={letters}
-          selectedLetter={selectedLetter}
-          onSelectLetter={(letter) =>
-            setSelectedLetter(selectedLetter === letter ? 'all' : letter)
-          }
-          isRTL={isRTL}
-          script={script}
-        />
-      </View>
-      <Text style={styles.title}>
-        {t('reciters')} ({reciterCount})
-      </Text>
+  const iconSize = Math.round(typeScale.caption * 1.1);
+  const rowStyle = isRTL ? styles.chipRowRtl : styles.chipRowLtr;
 
-      {reciterCount > 0 ? (
-        <View style={styles.gridViewport}>
-          <SpatialNavigationVirtualizedGrid<Reciter>
-            key={gridKey}
-            ref={gridRef}
-            data={filteredReciters}
-            renderItem={({ item }) => (
-              <View style={gridItemStyle}>
-                <ReciterCard
-                  reciter={item}
-                  variant="grid"
-                  showRecentTag={false}
-                  riwayaLabel={t(getRiwayaLabelKey(item.moshaf.riwaya))}
-                  sourceLabel={t(getSourceLabelKey(item.source))}
-                  typeScale={typeScale}
-                  isDark={isDark}
-                  isRTL={isRTL}
-                  itemHeight={itemHeight}
-                  onPress={handleReciterPress}
+  return (
+    <View style={styles.container}>
+      {sourceWarning}
+      <SpatialNavigationView
+        direction="horizontal"
+        style={isRTL ? styles.layoutRtl : styles.layoutLtr}
+      >
+        <View style={styles.filterPanel}>
+          <SpatialNavigationScrollView
+            style={styles.filterScroll}
+            offsetFromStart={24}
+          >
+            <SpatialNavigationView
+              direction="vertical"
+              style={styles.filterContent}
+            >
+              <SearchInput
+                focusRef={searchFocusRef}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                onFocusChange={setSearchFocused}
+                isDark={isDark}
+              />
+
+              <Text style={styles.sectionLabel}>{t('script_label')}</Text>
+              <SpatialNavigationView direction="horizontal" style={rowStyle}>
+                <BrowseChip
+                  label={t('script_latin')}
+                  selected={script === 'en'}
+                  onPress={() => handleSelectScript('en')}
+                  styles={styles}
+                  textColor={textPrimary}
+                  iconSize={iconSize}
                 />
-              </View>
-            )}
-            numberOfColumns={cardsPerRow}
-            itemHeight={getVirtualGridRowHeight(itemHeight) + 12}
-            additionalRenderedRows={2}
-            rowContainerStyle={getVirtualGridRowContainerStyle(isRTL)}
-          />
+                <BrowseChip
+                  label={t('script_arabic')}
+                  selected={script === 'ar'}
+                  onPress={() => handleSelectScript('ar')}
+                  styles={styles}
+                  textColor={textPrimary}
+                  iconSize={iconSize}
+                />
+              </SpatialNavigationView>
+
+              <Text style={styles.sectionLabel}>{t('filter_letters')}</Text>
+              {letterRows.map((row, rowIndex) => (
+                <SpatialNavigationView
+                  key={`letters-${script}-${rowIndex}`}
+                  direction="horizontal"
+                  style={rowStyle}
+                >
+                  {row.map((letter) => (
+                    <BrowseChip
+                      key={letter}
+                      label={letter === 'all' ? t('filter_all') : letter}
+                      selected={selectedLetter === letter}
+                      onPress={() =>
+                        setSelectedLetter(
+                          letter === 'all' || selectedLetter === letter
+                            ? 'all'
+                            : letter,
+                        )
+                      }
+                      styles={styles}
+                      textColor={textPrimary}
+                      iconSize={iconSize}
+                    />
+                  ))}
+                </SpatialNavigationView>
+              ))}
+
+              <Text style={styles.sectionLabel}>{t('filter_riwaya')}</Text>
+              {riwayaRows.map((row, rowIndex) => (
+                <SpatialNavigationView
+                  key={`riwaya-${rowIndex}`}
+                  direction="horizontal"
+                  style={rowStyle}
+                >
+                  {row.map((riwaya) => (
+                    <BrowseChip
+                      key={riwaya}
+                      label={
+                        riwaya === 'all'
+                          ? t('filter_all')
+                          : t(getRiwayaLabelKey(riwaya))
+                      }
+                      selected={selectedRiwaya === riwaya}
+                      onPress={() => handleSelectRiwaya(riwaya)}
+                      styles={styles}
+                      textColor={textPrimary}
+                      iconSize={iconSize}
+                    />
+                  ))}
+                </SpatialNavigationView>
+              ))}
+
+              <Text style={styles.sectionLabel}>{t('filter_source')}</Text>
+              {sourceRows.map((row, rowIndex) => (
+                <SpatialNavigationView
+                  key={`source-${rowIndex}`}
+                  direction="horizontal"
+                  style={rowStyle}
+                >
+                  {row.map((source) => (
+                    <BrowseChip
+                      key={source}
+                      label={
+                        source === 'all'
+                          ? t('filter_all')
+                          : t(getSourceLabelKey(source))
+                      }
+                      selected={selectedSource === source}
+                      onPress={() => handleSelectSource(source)}
+                      styles={styles}
+                      textColor={textPrimary}
+                      iconSize={iconSize}
+                    />
+                  ))}
+                </SpatialNavigationView>
+              ))}
+            </SpatialNavigationView>
+          </SpatialNavigationScrollView>
         </View>
-      ) : (
-        <EmptyState
-          icon="search-outline"
-          title={t('No_Search_Results_Title')}
-          message={t('No_Search_Results_Content')}
-        />
-      )}
-    </SpatialNavigationView>
+
+        <SpatialNavigationView direction="vertical" style={styles.resultsPane}>
+          <SpatialNavigationView
+            direction="horizontal"
+            style={isRTL ? styles.resultsHeaderRtl : styles.resultsHeaderLtr}
+          >
+            <Text style={styles.title}>
+              {t('reciters')} ({reciterCount})
+            </Text>
+            <BrowseChip
+              label={t(SORT_LABEL_KEY[sortMode])}
+              iconName="swap-vertical-outline"
+              onPress={handleCycleSort}
+              styles={styles}
+              textColor={textPrimary}
+              iconSize={iconSize}
+            />
+          </SpatialNavigationView>
+
+          {reciterCount > 0 ? (
+            <View style={styles.gridViewport}>
+              <SpatialNavigationVirtualizedGrid<Reciter>
+                key={gridKey}
+                ref={gridRef}
+                data={filteredReciters}
+                renderItem={({ item }) => (
+                  <View style={gridItemStyle}>
+                    <ReciterCard
+                      reciter={item}
+                      variant="grid"
+                      showRecentTag={false}
+                      riwayaLabel={t(getRiwayaLabelKey(item.moshaf.riwaya))}
+                      sourceLabel={t(getSourceLabelKey(item.source))}
+                      typeScale={typeScale}
+                      isDark={isDark}
+                      isRTL={isRTL}
+                      itemHeight={itemHeight}
+                      onPress={handleReciterPress}
+                    />
+                  </View>
+                )}
+                numberOfColumns={gridColumns}
+                itemHeight={getVirtualGridRowHeight(itemHeight) + 12}
+                additionalRenderedRows={2}
+                rowContainerStyle={getVirtualGridRowContainerStyle(isRTL)}
+              />
+            </View>
+          ) : (
+            <EmptyState
+              icon="search-outline"
+              title={t('No_Search_Results_Title')}
+              message={t('No_Search_Results_Content')}
+            />
+          )}
+        </SpatialNavigationView>
+      </SpatialNavigationView>
+    </View>
   );
 }
