@@ -16,13 +16,16 @@ import {
 } from 'react-tv-space-navigation';
 
 import EmptyState from '../components/empty-state';
+import { type ReciterCardSize } from '../components/reciter-card';
 import RetryButton from '../components/retry-button';
 import SectionFeatured from '../components/section-featured';
 import { colorPrimary } from '../constants/interaction-colors';
 import { getThemeColors } from '../constants/theme';
 import { getTvTypeScale } from '../constants/tv-scale';
 import { useFavorites } from '../context/favorites.context';
+import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
+import { useItemHeight } from '../hooks/ise-item-height';
 import { useReciterGridLayout } from '../hooks/use-reciter-grid-layout';
 import { useRecitersLoader } from '../hooks/use-reciters-loader';
 import { useViewCounts } from '../hooks/use-view-counts';
@@ -54,6 +57,7 @@ export default function FavoritesScreen() {
   const { width } = useWindowDimensions();
   const { viewCounts } = useViewCounts();
   const { favorites, favoriteCounts } = useFavorites();
+  const { recentlyPlayed } = useRecentlyPlayed();
   const { enabledSources, isDark, cacheEpoch } = useSettings();
 
   const enabledSourcesRef = useRef(enabledSources);
@@ -124,8 +128,24 @@ export default function FavoritesScreen() {
   );
 
   const { bg, textPrimary, errorPrimary } = getThemeColors(isDark);
-  const { title: titleFontSize } = getTvTypeScale(width);
+  const { title: titleFontSize, caption } = getTvTypeScale(width);
+  const isVeryWide = width >= 2800;
+  const isWide = width >= 2200 && width < 2800;
+  const isMedium = width >= 1600 && width < 2200;
+  const cardSize: ReciterCardSize = isVeryWide
+    ? 'xl'
+    : isWide
+      ? 'lg'
+      : isMedium
+        ? 'md'
+        : 'sm';
+  const recentBadgeLabel = t('recently_played_badge');
+  const recentlyPlayedIds = useMemo(
+    () => new Set(recentlyPlayed.map((item) => item.reciterId)),
+    [recentlyPlayed],
+  );
   const { itemWidth } = useReciterGridLayout(width);
+  const { itemHeight } = useItemHeight();
   const styles = useMemo(
     () => createStyles(bg, textPrimary, titleFontSize),
     [bg, textPrimary, titleFontSize],
@@ -171,7 +191,14 @@ export default function FavoritesScreen() {
                 title={`${t(shelf.titleKey)} (${shelf.reciters.length})`}
                 reciters={shelf.reciters}
                 itemWidth={itemWidth}
+                itemHeight={itemHeight}
+                cardSize={cardSize}
+                caption={caption}
+                titleFontSize={titleFontSize}
+                isDark={isDark}
                 isRTL={isRTL}
+                recentlyPlayedIds={recentlyPlayedIds}
+                recentBadgeLabel={recentBadgeLabel}
                 viewCounts={viewCounts}
                 favoriteCounts={favoriteCounts}
                 onReciterPress={handleReciterPress}
@@ -184,7 +211,14 @@ export default function FavoritesScreen() {
                 title={`${t('most_favorited')} (${mostFavoritedReciters.length})`}
                 reciters={mostFavoritedReciters}
                 itemWidth={itemWidth}
+                itemHeight={itemHeight}
+                cardSize={cardSize}
+                caption={caption}
+                titleFontSize={titleFontSize}
+                isDark={isDark}
                 isRTL={isRTL}
+                recentlyPlayedIds={recentlyPlayedIds}
+                recentBadgeLabel={recentBadgeLabel}
                 viewCounts={viewCounts}
                 favoriteCounts={favoriteCounts}
                 onReciterPress={handleReciterPress}

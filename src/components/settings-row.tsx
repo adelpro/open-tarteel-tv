@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
@@ -21,36 +21,41 @@ type SettingRowProps = {
   action?: boolean;
 };
 
+function createStyles(isDark: boolean) {
+  const { textPrimary, cardBg } = getThemeColors(isDark);
+
+  return StyleSheet.create({
+    row: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      backgroundColor: cardBg,
+      padding: 15,
+      paddingHorizontal: 20,
+      borderRadius: 8,
+      borderWidth: 2,
+      borderColor: 'transparent',
+      marginBottom: 10,
+      // Add a minHeight to ensure it's easily focusable/clickable
+      minHeight: 60,
+    },
+    rowFocused: {
+      backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
+      borderColor: colorPrimary,
+      transform: [{ scale: focusScale }],
+    },
+    label: {
+      color: textPrimary,
+      fontSize: 18,
+      fontWeight: '500',
+    },
+  });
+}
+
 export const SettingRow = memo(
   ({ label, isEnabled, onToggle, isDark, action }: SettingRowProps) => {
-    const { textPrimary, cardBg } = getThemeColors(isDark);
-
-    const styles = StyleSheet.create({
-      row: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        backgroundColor: cardBg,
-        padding: 15,
-        paddingHorizontal: 20,
-        borderRadius: 8,
-        borderWidth: 2,
-        borderColor: 'transparent',
-        marginBottom: 10,
-        // Add a minHeight to ensure it's easily focusable/clickable
-        minHeight: 60,
-      },
-      rowFocused: {
-        backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
-        borderColor: colorPrimary,
-        transform: [{ scale: focusScale }],
-      },
-      label: {
-        color: textPrimary,
-        fontSize: 18,
-        fontWeight: '500',
-      },
-    });
+    const { textPrimary } = getThemeColors(isDark);
+    const styles = useMemo(() => createStyles(isDark), [isDark]);
 
     return (
       <SpatialNavigationFocusableView onSelect={onToggle}>

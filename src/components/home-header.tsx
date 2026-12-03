@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import EmptyState from './empty-state';
 import MenuButton from './menu-button';
+import { type ReciterCardSize } from './reciter-card';
 import SearchInput from './search-input';
 import SectionFeatured from './section-featured';
 import { Reciter } from '../types';
@@ -21,8 +22,13 @@ type HomeHeaderProps = {
   continueListeningReciters: Reciter[];
   popularReciters: Reciter[];
   myFavoritedReciters: Reciter[];
-
+  recentlyPlayedIds: Set<string>;
+  recentBadgeLabel: string;
   itemWidth: number;
+  itemHeight: number;
+  cardSize: ReciterCardSize;
+  caption: number;
+  titleFontSize: number;
   viewCounts: Record<string, number>;
   favoriteCounts: Record<string, number>;
   onReciterPress: (reciter: Reciter) => void;
@@ -76,7 +82,13 @@ export default function HomeHeader({
   continueListeningReciters,
   popularReciters,
   myFavoritedReciters,
+  recentlyPlayedIds,
+  recentBadgeLabel,
   itemWidth,
+  itemHeight,
+  cardSize,
+  caption,
+  titleFontSize,
   viewCounts,
   favoriteCounts,
   onReciterPress,
@@ -143,7 +155,14 @@ export default function HomeHeader({
           title={`${t(shelf.titleKey)} (${shelf.reciters.length})`}
           reciters={shelf.reciters}
           itemWidth={itemWidth}
+          itemHeight={itemHeight}
+          cardSize={cardSize}
+          caption={caption}
+          titleFontSize={titleFontSize}
+          isDark={isDark}
           isRTL={isRTL}
+          recentlyPlayedIds={recentlyPlayedIds}
+          recentBadgeLabel={recentBadgeLabel}
           viewCounts={viewCounts}
           favoriteCounts={favoriteCounts}
           onReciterPress={onReciterPress}

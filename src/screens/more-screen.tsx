@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
@@ -13,14 +13,10 @@ import MenuButton from '../components/menu-button';
 import { getThemeColors } from '../constants/theme';
 import { useSettings } from '../context/settings.context';
 
-/** Secondary destinations that used to crowd the Home top bar. */
-export default function MoreScreen() {
-  const { t } = useTranslation();
-  const navigation = useNavigation<any>();
-  const { isDark } = useSettings();
+function createStyles(isDark: boolean) {
   const { bg } = getThemeColors(isDark);
 
-  const styles = StyleSheet.create({
+  return StyleSheet.create({
     // Extra start-side room so a focused row's 5% scale never clips at the
     // screen edge (LTR left, RTL right).
     container: {
@@ -32,6 +28,14 @@ export default function MoreScreen() {
     },
     rows: { gap: 12, alignItems: 'flex-start' },
   });
+}
+
+/** Secondary destinations that used to crowd the Home top bar. */
+export default function MoreScreen() {
+  const { t } = useTranslation();
+  const navigation = useNavigation<any>();
+  const { isDark } = useSettings();
+  const styles = useMemo(() => createStyles(isDark), [isDark]);
 
   return (
     <View style={styles.container}>

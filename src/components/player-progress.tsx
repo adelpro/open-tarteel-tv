@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { type AudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -36,7 +36,7 @@ type PlayerProgressProps = {
  */
 const PlayerProgress = ({ player }: PlayerProgressProps) => {
   const { isDark } = useSettings();
-  const styles = createStyles(isDark);
+  const styles = useMemo(() => createStyles(isDark), [isDark]);
 
   const { currentTime, duration } = useAudioPlayerStatus(player);
 

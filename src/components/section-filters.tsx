@@ -50,6 +50,25 @@ const RIWAYA_LABEL_KEYS: Record<Riwaya, string> = {
   [Riwaya.YAQOUB]: 'riwaya.yaqoub',
 };
 
+const styles = StyleSheet.create({
+  // One row, scrolled horizontally. Wrapped rows confuse vertical focus
+  // traversal between the search field and the chip rows.
+  filterRowLtr: {
+    direction: 'ltr',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 20,
+  },
+  filterRowRtl: {
+    direction: 'rtl',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 20,
+  },
+});
+
 const SectionFilters = ({
   selectedRiwaya,
   onSelectRiwaya,
@@ -57,21 +76,12 @@ const SectionFilters = ({
 }: FilterSectionProps) => {
   const { t } = useTranslation();
 
-  const styles = StyleSheet.create({
-    // One row, scrolled horizontally. Wrapped rows confuse vertical focus
-    // traversal between the search field and the chip rows.
-    filterRow: {
-      direction: isRTL ? 'rtl' : 'ltr',
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 4,
-      paddingHorizontal: 20,
-    },
-  });
-
   return (
     <SpatialNavigationScrollView horizontal offsetFromStart={20}>
-      <SpatialNavigationView direction="horizontal" style={styles.filterRow}>
+      <SpatialNavigationView
+        direction="horizontal"
+        style={isRTL ? styles.filterRowRtl : styles.filterRowLtr}
+      >
         <FilterChip
           label={t('filter_all')}
           selected={selectedRiwaya === 'all'}

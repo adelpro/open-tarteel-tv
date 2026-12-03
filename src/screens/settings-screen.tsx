@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { I18nManager, StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
@@ -53,9 +59,9 @@ const SettingsScreen = () => {
     toggleKeepScreenAwake,
     clearCaches,
   } = useSettings();
-  const { bg, textPrimary, textSecondary, cardBg } = getThemeColors(isDark);
   const isRTL = I18nManager.isRTL;
   const [cacheTimestamp, setCacheTimestamp] = useState<number | null>(null);
+  const styles = useMemo(() => createStyles(isDark, isRTL), [isDark, isRTL]);
 
   const refreshCacheTimestamp = useCallback(async () => {
     setCacheTimestamp(await getRecitersCacheTimestamp());
@@ -81,84 +87,6 @@ const SettingsScreen = () => {
     await clearCaches();
     await refreshCacheTimestamp();
   };
-
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: bg,
-      padding: 20,
-      paddingHorizontal: 40,
-    },
-    title: {
-      color: textPrimary,
-      fontSize: 24,
-      fontWeight: 'bold',
-      marginBottom: 20,
-    },
-    scroll: {
-      flex: 1,
-    },
-    rowContainer: {
-      // For RTL spatial engine geometric calculations to be correct with flipped TV hardware events,
-      // we must lay out physically LTR and flip visually to RTL using scaleX.
-      flexDirection: 'row',
-      transform: isRTL ? [{ scaleX: -1 }] : [],
-    },
-    column: {
-      flex: 1,
-      paddingRight: isRTL ? 0 : 40,
-      paddingLeft: isRTL ? 40 : 0,
-      // Counter scale to undo the text/content mirroring
-      transform: isRTL ? [{ scaleX: -1 }] : [],
-    },
-    lastColumn: {
-      flex: 1,
-      transform: isRTL ? [{ scaleX: -1 }] : [],
-    },
-    section: {
-      marginBottom: 20,
-    },
-    sectionTitle: {
-      color: textSecondary,
-      fontSize: 18,
-      marginBottom: 12,
-      textTransform: 'uppercase',
-      textAlign: 'left',
-    },
-    cacheMetaText: {
-      color: textSecondary,
-      fontSize: 14,
-      marginTop: 4,
-      marginBottom: 10,
-      textAlign: 'left',
-    },
-    themeRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      backgroundColor: cardBg,
-      padding: 12,
-      paddingHorizontal: 20,
-      borderRadius: 8,
-      borderWidth: 2,
-      borderColor: 'transparent',
-      marginBottom: 10,
-      minHeight: 50,
-    },
-    themeRowFocused: {
-      backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
-      borderColor: colorPrimary,
-      transform: [{ scale: focusScale }],
-    },
-    themeRowSelected: {
-      borderColor: colorPrimary,
-    },
-    themeRowLabel: {
-      color: textPrimary,
-      fontSize: 18,
-      fontWeight: '500',
-    },
-  });
 
   const sources = ACTIVE_SOURCES;
 
@@ -255,3 +183,86 @@ const SettingsScreen = () => {
 };
 
 export default SettingsScreen;
+
+function createStyles(isDark: boolean, isRTL: boolean) {
+  const { bg, textPrimary, textSecondary, cardBg } = getThemeColors(isDark);
+  const mirrorTransform = isRTL ? [{ scaleX: -1 }] : [];
+
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: bg,
+      padding: 20,
+      paddingHorizontal: 40,
+    },
+    title: {
+      color: textPrimary,
+      fontSize: 24,
+      fontWeight: 'bold',
+      marginBottom: 20,
+    },
+    scroll: {
+      flex: 1,
+    },
+    rowContainer: {
+      // For RTL spatial engine geometric calculations to be correct with flipped TV hardware events,
+      // we must lay out physically LTR and flip visually to RTL using scaleX.
+      flexDirection: 'row',
+      transform: mirrorTransform,
+    },
+    column: {
+      flex: 1,
+      paddingRight: isRTL ? 0 : 40,
+      paddingLeft: isRTL ? 40 : 0,
+      // Counter scale to undo the text/content mirroring
+      transform: mirrorTransform,
+    },
+    lastColumn: {
+      flex: 1,
+      transform: mirrorTransform,
+    },
+    section: {
+      marginBottom: 20,
+    },
+    sectionTitle: {
+      color: textSecondary,
+      fontSize: 18,
+      marginBottom: 12,
+      textTransform: 'uppercase',
+      textAlign: 'left',
+    },
+    cacheMetaText: {
+      color: textSecondary,
+      fontSize: 14,
+      marginTop: 4,
+      marginBottom: 10,
+      textAlign: 'left',
+    },
+    themeRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      backgroundColor: cardBg,
+      padding: 12,
+      paddingHorizontal: 20,
+      borderRadius: 8,
+      borderWidth: 2,
+      borderColor: 'transparent',
+      marginBottom: 10,
+      minHeight: 50,
+    },
+    themeRowFocused: {
+      backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
+      borderColor: colorPrimary,
+      transform: [{ scale: focusScale }],
+    },
+    themeRowSelected: {
+      borderColor: colorPrimary,
+    },
+    themeRowLabel: {
+      color: textPrimary,
+      fontSize: 18,
+      fontWeight: '500',
+    },
+  });
+}

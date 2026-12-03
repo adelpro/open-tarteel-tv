@@ -28,7 +28,7 @@ import {
 } from 'react-tv-space-navigation';
 
 import EmptyState from '../components/empty-state';
-import ReciterCard from '../components/reciter-card';
+import ReciterCard, { type ReciterCardSize } from '../components/reciter-card';
 import RetryButton from '../components/retry-button';
 import SearchInput from '../components/search-input';
 import SectionFilters from '../components/section-filters';
@@ -37,6 +37,7 @@ import { colorPrimary } from '../constants/interaction-colors';
 import { getThemeColors } from '../constants/theme';
 import { getTvTypeScale } from '../constants/tv-scale';
 import { useFavorites } from '../context/favorites.context';
+import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
 import { useItemHeight } from '../hooks/ise-item-height';
 import { useDebouncedValue } from '../hooks/use-debounced-value';
@@ -103,6 +104,7 @@ export default function BrowseScreen() {
   const { width, height } = useWindowDimensions();
   const { viewCounts } = useViewCounts();
   const { favoriteCounts } = useFavorites();
+  const { recentlyPlayed } = useRecentlyPlayed();
   const { enabledSources, isDark, cacheEpoch } = useSettings();
 
   const enabledSourcesRef = useRef(enabledSources);
@@ -149,7 +151,22 @@ export default function BrowseScreen() {
   }, [lang, loadReciters]);
 
   const { bg, textPrimary, errorPrimary } = getThemeColors(isDark);
-  const { title: titleFontSize } = getTvTypeScale(width);
+  const { title: titleFontSize, caption } = getTvTypeScale(width);
+  const isVeryWide = width >= 2800;
+  const isWide = width >= 2200 && width < 2800;
+  const isMedium = width >= 1600 && width < 2200;
+  const cardSize: ReciterCardSize = isVeryWide
+    ? 'xl'
+    : isWide
+      ? 'lg'
+      : isMedium
+        ? 'md'
+        : 'sm';
+  const recentBadgeLabel = t('recently_played_badge');
+  const recentlyPlayedIds = useMemo(
+    () => new Set(recentlyPlayed.map((item) => item.reciterId)),
+    [recentlyPlayed],
+  );
   const controlsHeight = Math.round(height * 0.65);
   const styles = useMemo(
     () => createStyles(bg, textPrimary, titleFontSize, controlsHeight),
@@ -217,6 +234,7 @@ export default function BrowseScreen() {
 
   const { cardsPerRow, itemWidth } = useReciterGridLayout(width);
   const { itemHeight } = useItemHeight();
+  const gridItemStyle = useMemo(() => ({ width: itemWidth }), [itemWidth]);
   const gridRef = useRef<SpatialNavigationVirtualizedListRef>(null!);
   const searchFocusRef = useRef<SpatialNavigationNodeRef | null>(null);
   const reciterCount = filteredReciters.length;
@@ -316,12 +334,19 @@ export default function BrowseScreen() {
             ref={gridRef}
             data={filteredReciters}
             renderItem={({ item }) => (
-              <View style={{ width: itemWidth }}>
+              <View style={gridItemStyle}>
                 <ReciterCard
                   reciter={item}
                   onPress={handleReciterPress}
                   viewCount={viewCounts[String(item.id)]}
                   favoriteCount={favoriteCounts[String(item.id)]}
+                  isRecentlyPlayed={recentlyPlayedIds.has(String(item.id))}
+                  recentBadgeLabel={recentBadgeLabel}
+                  isDark={isDark}
+                  isRTL={isRTL}
+                  itemHeight={itemHeight}
+                  cardSize={cardSize}
+                  caption={caption}
                 />
               </View>
             )}

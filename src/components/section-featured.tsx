@@ -1,5 +1,5 @@
-import React, { type Ref, useMemo } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { memo, type Ref, useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import {
   type SpatialNavigationNodeRef,
@@ -7,16 +7,21 @@ import {
   SpatialNavigationView,
 } from 'react-tv-space-navigation';
 
-import ReciterCard from './reciter-card';
-import { getTvTypeScale } from '../constants/tv-scale';
-import { useItemHeight } from '../hooks/ise-item-height';
+import ReciterCard, { type ReciterCardSize } from './reciter-card';
 import { Reciter } from '../types';
 
 type FeaturedSectionProps = {
   title: string;
   reciters: Reciter[];
   itemWidth: number;
+  itemHeight: number;
+  cardSize: ReciterCardSize;
+  caption: number;
+  titleFontSize: number;
+  isDark: boolean;
   isRTL: boolean;
+  recentlyPlayedIds: Set<string>;
+  recentBadgeLabel: string;
   viewCounts: Record<string, number>;
   favoriteCounts: Record<string, number>;
   onReciterPress: (reciter: Reciter) => void;
@@ -62,7 +67,14 @@ const SectionFeatured = ({
   title,
   reciters,
   itemWidth,
+  itemHeight,
+  cardSize,
+  caption,
+  titleFontSize,
+  isDark,
   isRTL,
+  recentlyPlayedIds,
+  recentBadgeLabel,
   viewCounts,
   favoriteCounts,
   onReciterPress,
@@ -71,13 +83,17 @@ const SectionFeatured = ({
   onFocusReciter,
   firstCardRef,
 }: FeaturedSectionProps) => {
-  const { itemHeight } = useItemHeight();
-  const { width } = useWindowDimensions();
-  const { title: titleFontSize } = getTvTypeScale(width);
-
   const styles = useMemo(
     () => createStyles(itemHeight, isRTL, textPrimary, titleFontSize),
     [itemHeight, isRTL, textPrimary, titleFontSize],
+  );
+  const cardWrapperStyle = useMemo(
+    () => ({
+      width: itemWidth,
+      height: itemHeight,
+      marginHorizontal: 4,
+    }),
+    [itemWidth, itemHeight],
   );
 
   if (reciters.length === 0) {
@@ -96,11 +112,7 @@ const SectionFeatured = ({
             {reciters.map((reciter, index) => (
               <View
                 key={`view-${title}-${reciter.id}-${index}`}
-                style={{
-                  width: itemWidth,
-                  height: itemHeight,
-                  marginHorizontal: 4,
-                }}
+                style={cardWrapperStyle}
               >
                 <ReciterCard
                   key={`${title}-${reciter.id}-${index}`}
@@ -111,6 +123,13 @@ const SectionFeatured = ({
                   onPress={onReciterPress}
                   viewCount={viewCounts[String(reciter.id)]}
                   favoriteCount={favoriteCounts[String(reciter.id)]}
+                  isRecentlyPlayed={recentlyPlayedIds.has(String(reciter.id))}
+                  recentBadgeLabel={recentBadgeLabel}
+                  isDark={isDark}
+                  isRTL={isRTL}
+                  itemHeight={itemHeight}
+                  cardSize={cardSize}
+                  caption={caption}
                 />
               </View>
             ))}
@@ -121,4 +140,4 @@ const SectionFeatured = ({
   );
 };
 
-export default SectionFeatured;
+export default memo(SectionFeatured);

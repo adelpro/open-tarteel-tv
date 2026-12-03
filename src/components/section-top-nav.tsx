@@ -16,6 +16,23 @@ type TopNavigationProps = {
   firstButtonRef?: Ref<SpatialNavigationNodeRef>;
 };
 
+const styles = StyleSheet.create({
+  menuRowLtr: {
+    direction: 'ltr',
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+    marginBottom: 20,
+  },
+  menuRowRtl: {
+    direction: 'rtl',
+    flexDirection: 'row-reverse',
+    justifyContent: 'flex-end',
+    gap: 10,
+    marginBottom: 20,
+  },
+});
+
 const SectionTopNav = ({
   isRTL,
   isDark,
@@ -23,16 +40,6 @@ const SectionTopNav = ({
 }: TopNavigationProps) => {
   const { t } = useTranslation();
   const navigation = useNavigation<any>();
-
-  const styles = StyleSheet.create({
-    menuRow: {
-      direction: isRTL ? 'rtl' : 'ltr',
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      justifyContent: 'flex-end',
-      gap: 10,
-      marginBottom: 20,
-    },
-  });
 
   const buttons = [
     <MenuButton
@@ -67,7 +74,10 @@ const SectionTopNav = ({
 
   return (
     <View>
-      <SpatialNavigationView direction="horizontal" style={styles.menuRow}>
+      <SpatialNavigationView
+        direction="horizontal"
+        style={isRTL ? styles.menuRowRtl : styles.menuRowLtr}
+      >
         {/*isRTL ? [...buttons].reverse() : buttons*/}
         {buttons}
       </SpatialNavigationView>

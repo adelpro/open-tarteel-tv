@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
@@ -7,14 +7,10 @@ import { getThemeColors } from '../constants/theme';
 import { useSettings } from '../context/settings.context';
 import { getAppVersion } from '../utils/app-info';
 
-export default function AboutScreen() {
-  const { t, i18n } = useTranslation();
-  const { isDark } = useSettings();
+function createStyles(isDark: boolean, isRtl: boolean) {
   const { textPrimary, textSecondary, border, cardBg } = getThemeColors(isDark);
-  const isRtl = i18n.dir() === 'rtl';
-  const currentYear = new Date().getFullYear();
 
-  const styles = StyleSheet.create({
+  return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: cardBg,
@@ -65,6 +61,15 @@ export default function AboutScreen() {
       textAlign: isRtl ? 'right' : 'left',
     },
   });
+}
+
+export default function AboutScreen() {
+  const { t, i18n } = useTranslation();
+  const { isDark } = useSettings();
+  const isRtl = i18n.dir() === 'rtl';
+  const currentYear = new Date().getFullYear();
+
+  const styles = useMemo(() => createStyles(isDark, isRtl), [isDark, isRtl]);
 
   return (
     <ScrollView style={styles.container}>

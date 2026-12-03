@@ -26,12 +26,13 @@ import {
 import BrandHeader from '../components/brand-header';
 import EmptyState from '../components/empty-state';
 import HomeHeader from '../components/home-header';
-import ReciterCard from '../components/reciter-card';
+import ReciterCard, { type ReciterCardSize } from '../components/reciter-card';
 import ReciterDetail from '../components/reciter-detail';
 import RetryButton from '../components/retry-button';
 import SectionTopNav from '../components/section-top-nav';
 import { colorPrimary } from '../constants/interaction-colors';
 import { getThemeColors } from '../constants/theme';
+import { getTvTypeScale } from '../constants/tv-scale';
 import { useFavorites } from '../context/favorites.context';
 import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
@@ -200,6 +201,20 @@ export default function HomeScreen() {
     getThemeColors(isDark);
   const isVeryWide = width >= 2800;
   const isWide = width >= 2200 && width < 2800;
+  const isMedium = width >= 1600 && width < 2200;
+  const { caption, title: titleFontSize } = getTvTypeScale(width);
+  const cardSize: ReciterCardSize = isVeryWide
+    ? 'xl'
+    : isWide
+      ? 'lg'
+      : isMedium
+        ? 'md'
+        : 'sm';
+  const recentBadgeLabel = t('recently_played_badge');
+  const recentlyPlayedIds = useMemo(
+    () => new Set(recentlyPlayed.map((item) => item.reciterId)),
+    [recentlyPlayed],
+  );
   const styles = useMemo(
     () =>
       createStyles(
@@ -352,6 +367,7 @@ export default function HomeScreen() {
 
   const { cardsPerRow, itemWidth } = useReciterGridLayout(width);
   const { itemHeight } = useItemHeight();
+  const gridItemStyle = useMemo(() => ({ width: itemWidth }), [itemWidth]);
   const reciterCount = filteredReciters.length;
 
   const gridKey = buildHomeGridKey(isRTL, cardsPerRow);
@@ -474,7 +490,13 @@ export default function HomeScreen() {
       continueListeningReciters={recentlyPlayedReciters.slice(0, 4)}
       popularReciters={mostViewedReciters}
       myFavoritedReciters={myFavoritedReciters}
+      recentlyPlayedIds={recentlyPlayedIds}
+      recentBadgeLabel={recentBadgeLabel}
       itemWidth={itemWidth}
+      itemHeight={itemHeight}
+      cardSize={cardSize}
+      caption={caption}
+      titleFontSize={titleFontSize}
       viewCounts={viewCounts}
       favoriteCounts={favoriteCounts}
       onReciterPress={handleReciterPress}
@@ -518,7 +540,7 @@ export default function HomeScreen() {
                 ref={gridRef}
                 data={filteredReciters}
                 renderItem={({ item, index }) => (
-                  <View style={{ width: itemWidth }}>
+                  <View style={gridItemStyle}>
                     <ReciterCard
                       reciter={item}
                       onPress={handleReciterPress}
@@ -528,6 +550,13 @@ export default function HomeScreen() {
                       onFocusReciter={setFocusedReciter}
                       viewCount={viewCounts[item.id.toString()]}
                       favoriteCount={favoriteCounts[item.id.toString()]}
+                      isRecentlyPlayed={recentlyPlayedIds.has(String(item.id))}
+                      recentBadgeLabel={recentBadgeLabel}
+                      isDark={isDark}
+                      isRTL={isRTL}
+                      itemHeight={itemHeight}
+                      cardSize={cardSize}
+                      caption={caption}
                     />
                   </View>
                 )}

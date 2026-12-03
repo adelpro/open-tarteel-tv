@@ -11,37 +11,38 @@ type RetryButtonProps = {
   onPress: () => void;
 };
 
+const styles = StyleSheet.create({
+  retryButton: {
+    backgroundColor: colorPrimary,
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: colorPrimary,
+  },
+  retryButtonFocused: {
+    backgroundColor: '#45a049',
+    borderColor: '#fff',
+    transform: [{ scale: 1.08 }],
+  },
+  retryButtonIcon: {
+    marginRight: 10,
+  },
+  retryButtonText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  retryButtonTextFocused: {
+    color: '#fff',
+  },
+});
+
 const RetryButton = ({ onPress }: RetryButtonProps) => {
   const { t } = useTranslation();
 
-  const styles = StyleSheet.create({
-    retryButton: {
-      backgroundColor: colorPrimary,
-      paddingVertical: 16,
-      paddingHorizontal: 32,
-      borderRadius: 8,
-      flexDirection: 'row',
-      alignItems: 'center',
-      borderWidth: 2,
-      borderColor: colorPrimary,
-    },
-    retryButtonFocused: {
-      backgroundColor: '#45a049',
-      borderColor: '#fff',
-      transform: [{ scale: 1.08 }],
-    },
-    retryButtonIcon: {
-      marginRight: 10,
-    },
-    retryButtonText: {
-      color: '#fff',
-      fontSize: 18,
-      fontWeight: '600',
-    },
-    retryButtonTextFocused: {
-      color: '#fff',
-    },
-  });
   return (
     <SpatialNavigationFocusableView onSelect={onPress}>
       {({ isFocused }) => (

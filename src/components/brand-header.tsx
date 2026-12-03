@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useMemo } from 'react';
 import {
   Image,
   StyleSheet,
@@ -13,13 +13,13 @@ import { getTvTypeScale } from '../constants/tv-scale';
 import { useSettings } from '../context/settings.context';
 import i18n from '../i18n';
 
-const BrandHeader = () => {
-  const isRTL = i18n.dir() === 'rtl';
-  const { t } = useTranslation();
-  const { isDark } = useSettings();
-  const { width } = useWindowDimensions();
-  const { title, caption } = getTvTypeScale(width);
-  const styles = StyleSheet.create({
+function createStyles(
+  isDark: boolean,
+  isRTL: boolean,
+  title: number,
+  caption: number,
+) {
+  return StyleSheet.create({
     brandRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -28,6 +28,10 @@ const BrandHeader = () => {
     brandLogo: {
       width: 64,
       height: 64,
+    },
+    brandTextContainer: {
+      marginLeft: isRTL ? 0 : 12,
+      marginRight: isRTL ? 12 : 0,
     },
     brandTitle: {
       fontSize: title,
@@ -42,6 +46,18 @@ const BrandHeader = () => {
       paddingHorizontal: 2,
     },
   });
+}
+
+const BrandHeader = () => {
+  const isRTL = i18n.dir() === 'rtl';
+  const { t } = useTranslation();
+  const { isDark } = useSettings();
+  const { width } = useWindowDimensions();
+  const { title, caption } = getTvTypeScale(width);
+  const styles = useMemo(
+    () => createStyles(isDark, isRTL, title, caption),
+    [isDark, isRTL, title, caption],
+  );
 
   return (
     <View style={styles.brandRow}>
@@ -49,7 +65,7 @@ const BrandHeader = () => {
         source={require('../../assets/icon.png')}
         style={styles.brandLogo}
       />
-      <View style={{ marginLeft: isRTL ? 0 : 12, marginRight: isRTL ? 12 : 0 }}>
+      <View style={styles.brandTextContainer}>
         <Text style={styles.brandTitle}>{t('app_name')}</Text>
         <Text style={styles.brandSubtitle}>{t('app_description')}</Text>
       </View>

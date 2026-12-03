@@ -1,14 +1,7 @@
-import { type Ref, useMemo } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { memo, type Ref, useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { useTranslation } from 'react-i18next';
 import {
   SpatialNavigationFocusableView,
   type SpatialNavigationNodeRef,
@@ -25,10 +18,8 @@ import {
   focusScale,
 } from '../constants/interaction-colors';
 import { getThemeColors } from '../constants/theme';
-import { getTvTypeScale } from '../constants/tv-scale';
-import { useRecentlyPlayed } from '../context/recently-played.context';
-import { useSettings } from '../context/settings.context';
-import { useItemHeight } from '../hooks/ise-item-height';
+
+export type ReciterCardSize = 'sm' | 'md' | 'lg' | 'xl';
 
 type ReciterCardProps = {
   reciter: Reciter;
@@ -41,6 +32,13 @@ type ReciterCardProps = {
   viewCount?: number;
   favoriteCount?: number;
   focusRef?: Ref<SpatialNavigationNodeRef>;
+  isRecentlyPlayed: boolean;
+  recentBadgeLabel: string;
+  isDark: boolean;
+  isRTL: boolean;
+  itemHeight: number;
+  cardSize: ReciterCardSize;
+  caption: number;
 };
 
 const RIWAYA_LABEL: Record<Riwaya, string> = {
@@ -59,27 +57,51 @@ const RIWAYA_LABEL: Record<Riwaya, string> = {
   [Riwaya.YAQOUB]: "Ya'qoub",
 };
 
+const PADDING_VERTICAL: Record<ReciterCardSize, number> = {
+  xl: 28,
+  lg: 24,
+  md: 20,
+  sm: 20,
+};
+
+const PADDING_HORIZONTAL: Record<ReciterCardSize, number> = {
+  xl: 24,
+  lg: 20,
+  md: 16,
+  sm: 16,
+};
+
+const NAME_FONT_SIZE: Record<ReciterCardSize, number> = {
+  xl: 26,
+  lg: 24,
+  md: 20,
+  sm: 18,
+};
+
+const DESC_FONT_SIZE: Record<ReciterCardSize, number> = {
+  xl: 18,
+  lg: 16,
+  md: 15,
+  sm: 14,
+};
+
 function createStyles(
   isRTL: boolean,
   itemHeight: number,
-  cardBg: string,
   isDark: boolean,
-  border: string,
-  textPrimary: string,
-  textSecondary: string,
-  isVeryWide: boolean,
-  isWide: boolean,
-  isMedium: boolean,
+  cardSize: ReciterCardSize,
   caption: number,
 ) {
+  const { textPrimary, textSecondary, cardBg, border } = getThemeColors(isDark);
+
   return StyleSheet.create({
     reciterCard: {
       position: 'relative',
       direction: isRTL ? 'rtl' : 'ltr',
       height: itemHeight + 5,
       backgroundColor: cardBg,
-      paddingVertical: isVeryWide ? 28 : isWide ? 24 : 20,
-      paddingHorizontal: isVeryWide ? 24 : isWide ? 20 : 16,
+      paddingVertical: PADDING_VERTICAL[cardSize],
+      paddingHorizontal: PADDING_HORIZONTAL[cardSize],
       margin: 2,
       borderRadius: 8,
       borderWidth: FOCUS_RING_WIDTH,
@@ -92,7 +114,7 @@ function createStyles(
       zIndex: 2,
     },
     reciterName: {
-      fontSize: isVeryWide ? 26 : isWide ? 24 : isMedium ? 20 : 18,
+      fontSize: NAME_FONT_SIZE[cardSize],
       fontWeight: 'bold',
       color: textPrimary,
       // Clear the absolutely positioned riwaya/source tags at the top.
@@ -101,7 +123,7 @@ function createStyles(
       width: '100%',
     },
     reciterDesc: {
-      fontSize: isVeryWide ? 18 : isWide ? 16 : isMedium ? 15 : 14,
+      fontSize: DESC_FONT_SIZE[cardSize],
       color: textSecondary,
       width: '100%',
     },
@@ -116,6 +138,19 @@ function createStyles(
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
+    },
+    counterText: {
+      fontSize: caption,
+      color: textSecondary,
+      width: 'auto',
+    },
+    tagsContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      position: 'absolute',
+      top: 6,
+      end: 6,
+      gap: 6,
     },
     recentlyPlayedBadge: {
       backgroundColor: colorPrimaryDark,
@@ -143,51 +178,18 @@ const ReciterCard = ({
   viewCount,
   favoriteCount,
   focusRef,
+  isRecentlyPlayed,
+  recentBadgeLabel,
+  isDark,
+  isRTL,
+  itemHeight,
+  cardSize,
+  caption,
 }: ReciterCardProps) => {
-  const { itemHeight } = useItemHeight();
-  const { i18n, t } = useTranslation();
-  const { recentlyPlayed } = useRecentlyPlayed();
-  const { isDark } = useSettings();
-  const { textPrimary, textSecondary, cardBg, border } = getThemeColors(isDark);
-  const { width } = useWindowDimensions();
-  const isRTL = i18n.dir() === 'rtl';
-  const isVeryWide = width >= 2800;
-  const isWide = width >= 2200 && width < 2800;
-  const isMedium = width >= 1600 && width < 2200;
-  const { caption } = getTvTypeScale(width);
-
-  // Check if this reciter is in recently played
-  const isRecentlyPlayed = recentlyPlayed.some(
-    (item) => item.reciterId === reciter.id.toString(),
-  );
+  const { textSecondary } = getThemeColors(isDark);
   const styles = useMemo(
-    () =>
-      createStyles(
-        isRTL,
-        itemHeight,
-        cardBg,
-        isDark,
-        border,
-        textPrimary,
-        textSecondary,
-        isVeryWide,
-        isWide,
-        isMedium,
-        caption,
-      ),
-    [
-      isRTL,
-      itemHeight,
-      cardBg,
-      isDark,
-      border,
-      textPrimary,
-      textSecondary,
-      isVeryWide,
-      isWide,
-      isMedium,
-      caption,
-    ],
+    () => createStyles(isRTL, itemHeight, isDark, cardSize, caption),
+    [isRTL, itemHeight, isDark, cardSize, caption],
   );
 
   const badgeIconSize = Math.round(caption * 0.9);
@@ -232,14 +234,7 @@ const ReciterCard = ({
                     size={badgeIconSize}
                     color={textSecondary}
                   />
-                  <Text
-                    style={[
-                      styles.reciterDesc,
-                      { fontSize: caption, width: 'auto' },
-                    ]}
-                  >
-                    {viewCount}
-                  </Text>
+                  <Text style={styles.counterText}>{viewCount}</Text>
                 </View>
               )}
 
@@ -250,14 +245,7 @@ const ReciterCard = ({
                     size={badgeIconSize}
                     color={textSecondary}
                   />
-                  <Text
-                    style={[
-                      styles.reciterDesc,
-                      { fontSize: caption, width: 'auto' },
-                    ]}
-                  >
-                    {favoriteCount}
-                  </Text>
+                  <Text style={styles.counterText}>{favoriteCount}</Text>
                 </View>
               )}
 
@@ -265,21 +253,12 @@ const ReciterCard = ({
                 <View style={styles.recentlyPlayedBadge}>
                   <Ionicons name="play" size={badgeIconSize} color="#fff" />
                   <Text style={styles.recentlyPlayedText}>
-                    {t('recently_played_badge')}
+                    {recentBadgeLabel}
                   </Text>
                 </View>
               )}
             </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                position: 'absolute',
-                top: 6,
-                end: 6,
-                gap: 6,
-              }}
-            >
+            <View style={styles.tagsContainer}>
               <RiwayaTag riwaya={reciter.moshaf.riwaya} />
               <SourceTag source={reciter.source} />
             </View>
@@ -290,4 +269,4 @@ const ReciterCard = ({
   );
 };
 
-export default ReciterCard;
+export default memo(ReciterCard);

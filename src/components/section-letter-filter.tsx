@@ -18,6 +18,23 @@ type SectionLetterFilterProps = {
   script: 'ar' | 'en';
 };
 
+const styles = StyleSheet.create({
+  rowLtr: {
+    flexDirection: 'row',
+    direction: 'ltr',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingVertical: 4,
+  },
+  rowRtl: {
+    flexDirection: 'row',
+    direction: 'rtl',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingVertical: 4,
+  },
+});
+
 const SectionLetterFilter = ({
   letters,
   selectedLetter,
@@ -28,19 +45,12 @@ const SectionLetterFilter = ({
   const { t } = useTranslation();
   const visibleLetters = filterLettersByScript(letters, script);
 
-  const styles = StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      direction: isRTL ? 'rtl' : 'ltr',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      paddingVertical: 4,
-    },
-  });
-
   return (
     <SpatialNavigationScrollView horizontal offsetFromStart={20}>
-      <SpatialNavigationView direction="horizontal" style={styles.row}>
+      <SpatialNavigationView
+        direction="horizontal"
+        style={isRTL ? styles.rowRtl : styles.rowLtr}
+      >
         <FilterChip
           key="all"
           label={t('filter_all')}

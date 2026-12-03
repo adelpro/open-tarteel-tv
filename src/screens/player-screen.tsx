@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -19,7 +19,7 @@ import { useViewCounts } from '../hooks/use-view-counts';
 
 export default function PlayerScreen() {
   const { isDark, keepScreenAwake } = useSettings();
-  const styles = createStyles(isDark);
+  const styles = useMemo(() => createStyles(isDark), [isDark]);
   const playlistRef = useRef<SpatialNavigationVirtualizedListRef | null>(null);
 
   const { incrementView } = useViewCounts();
