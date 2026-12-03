@@ -1,7 +1,6 @@
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,19 +14,18 @@ import {
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import {
   SpatialNavigationScrollView,
-  SpatialNavigationVirtualizedGrid,
-  type SpatialNavigationVirtualizedListRef,
+  SpatialNavigationView,
 } from 'react-tv-space-navigation';
 
 import EmptyState from '../components/empty-state';
-import HomeHeader from '../components/home-header';
-import ReciterCard, { type ReciterCardSize } from '../components/reciter-card';
-import ReciterDetail from '../components/reciter-detail';
+import FilterPills from '../components/filter-pills';
 import RetryButton from '../components/retry-button';
+import SectionFeatured from '../components/section-featured';
+import SectionRecitersGrid from '../components/section-reciters-grid';
 import {
   colorPrimary,
   getThemeColors,
@@ -39,34 +37,26 @@ import { useFavorites } from '../context/favorites.context';
 import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
 import { useItemHeight } from '../hooks/ise-item-height';
-import { useDebouncedValue } from '../hooks/use-debounced-value';
 import { useReciterGridLayout } from '../hooks/use-reciter-grid-layout';
 import { useRecitersLoader } from '../hooks/use-reciters-loader';
 import { useViewCounts } from '../hooks/use-view-counts';
 import { Reciter, Riwaya } from '../types';
 import {
-  gridRowToCardIndex,
-  resolveGridRowFocus,
-  resolveRemountFocus,
-} from '../utils/home-grid-focus';
-import { buildHomeGridKey } from '../utils/home-grid-key';
-import {
-  getVirtualGridRowContainerStyle,
-  getVirtualGridRowHeight,
-} from '../utils/home-grid-metrics';
-import {
-  buildReciterSearchIndex,
-  searchReciters,
-} from '../utils/reciter-search';
-import { normalizeArabicLetter, normalizeSearchText } from '../utils/search';
+  HOME_GRID_LIMIT,
+  type HomeSortMode,
+  NEXT_HOME_SORT,
+  sortHomeReciters,
+} from '../utils/home-sort';
 
 function createStyles(
   bg: string,
   textPrimary: string,
   textSecondary: string,
   errorPrimary: string,
-  isVeryWide: boolean,
-  isWide: boolean,
+  isRTL: boolean,
+  titleFontSize: number,
+  bodyFontSize: number,
+  captionFontSize: number,
 ) {
   return StyleSheet.create({
     container: {
@@ -78,38 +68,42 @@ function createStyles(
     scroll: {
       flex: 1,
     },
-    body: {
-      flex: 1,
+    content: {
+      paddingBottom: 24,
     },
-    headerScroll: {
-      flex: 1,
+    allRecitersHeader: {
+      marginTop: 4,
     },
-    gridViewport: {
-      flex: 1,
-      marginTop: 20,
-      overflow: 'hidden',
+    sectionTitle: {
+      fontSize: titleFontSize,
+      fontWeight: '700',
+      color: textPrimary,
+      marginBottom: 8,
+      textAlign: isRTL ? 'right' : 'left',
+      paddingHorizontal: 10,
+      opacity: 0.9,
     },
     centerContainer: {
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
       backgroundColor: bg,
+      paddingHorizontal: TV_SAFE_AREA.inline,
     },
     loadingText: {
       color: textPrimary,
       marginTop: 10,
-      fontSize: isVeryWide ? 24 : isWide ? 20 : 16,
+      fontSize: bodyFontSize,
     },
-
     errorMessage: {
-      fontSize: isVeryWide ? 20 : isWide ? 18 : 16,
+      fontSize: bodyFontSize,
       color: textSecondary,
       textAlign: 'center',
       marginBottom: 24,
       lineHeight: 24,
     },
     sourceWarning: {
-      fontSize: isVeryWide ? 18 : isWide ? 16 : 14,
+      fontSize: captionFontSize,
       color: errorPrimary,
       textAlign: 'center',
       marginBottom: 12,
@@ -119,18 +113,11 @@ function createStyles(
       paddingHorizontal: 40,
     },
     errorTitle: {
-      fontSize: isVeryWide ? 32 : isWide ? 28 : 24,
+      fontSize: titleFontSize,
       fontWeight: '700',
       color: textPrimary,
       marginTop: 20,
       marginBottom: 12,
-    },
-    detailOverlay: {
-      position: 'absolute',
-      bottom: 16,
-      end: 16,
-      width: 380,
-      zIndex: 3,
     },
   });
 }
@@ -140,25 +127,17 @@ export default function HomeScreen() {
   const isRTL = i18n.dir() === 'rtl';
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const navigation = useNavigation<any>();
-  const route = useRoute<any>();
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const { viewCounts } = useViewCounts();
   const { favoriteCounts } = useFavorites();
   const { recentlyPlayed } = useRecentlyPlayed();
   const { enabledSources, isDark, cacheEpoch } = useSettings();
 
-  // Read the latest enabled sources without recreating loadReciters on every
-  // identity change (SettingsProvider rebuilds the object on mount).
   const enabledSourcesRef = useRef(enabledSources);
-  // Compiler-compatible: syncing a ref during render is a Rules-of-React
-  // violation. Effects run in declaration order, so this lands before the
-  // load effect below that reads the ref.
   useEffect(() => {
     enabledSourcesRef.current = enabledSources;
   }, [enabledSources]);
 
-  // Content-based signature so the load effect only re-fires when the actual
-  // set of enabled sources changes, not when the object identity changes.
   const sourcesSignature = useMemo(
     () =>
       Object.keys(enabledSources)
@@ -168,56 +147,17 @@ export default function HomeScreen() {
     [enabledSources],
   );
 
-  // All reciter loading lives in the hook: the React Compiler cannot lower a
-  // try/catch that holds value blocks, so keeping it here lets this screen be
-  // compiled.
   const { reciters, loading, error, sourceErrorCount, loadReciters } =
     useRecitersLoader(enabledSourcesRef);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  // The Fuse search is the expensive part of typing, so it runs on a debounced
-  // copy of the query: a burst of remote key presses costs a single search.
-  // The input itself stays controlled by `searchQuery`, so the text never lags.
-  const debouncedQuery = useDebouncedValue(searchQuery, 150);
   const [selectedRiwaya, setSelectedRiwaya] = useState<Riwaya | 'all'>('all');
-  const [selectedLetter, setSelectedLetter] = useState<string>('all');
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [focusedReciter, setFocusedReciter] = useState<Reciter | null>(null);
-  // Measured by HomeHeader and used as the virtualized grid's header size.
-  const [headerHeight, setHeaderHeight] = useState<number | null>(null);
-  // The library's ref prop is typed as a non-nullable RefObject even though
-  // React leaves it null until the grid mounts; every read below guards it.
-  const gridRef = useRef<SpatialNavigationVirtualizedListRef>(null!);
-
-  // Live card focus, reported by each card's spatial-navigation onFocus.
-  const liveFocusedCardRef = useRef(0);
-  // Focus index carried across a keyed grid remount. DPAD navigation never
-  // re-renders this screen, so the library ref alone cannot be read at remount
-  // time; the live callback is snapshotted into this ref just before unmount.
-  const lastFocusedIndexRef = useRef(0);
-  const previousGridKeyRef = useRef<string | null>(null);
-  const wasSearchFocusedRef = useRef(searchFocused);
-
-  const { favorites } = useFavorites(); // local favorites
+  const [sortMode, setSortMode] = useState<HomeSortMode>('most_listened');
 
   const { bg, textPrimary, textSecondary, errorPrimary } =
     getThemeColors(isDark);
-  const isVeryWide = width >= 2800;
-  const isWide = width >= 2200 && width < 2800;
-  const isMedium = width >= 1600 && width < 2200;
-  const { caption, title: titleFontSize } = getTvTypeScale(width);
-  const cardSize: ReciterCardSize = isVeryWide
-    ? 'xl'
-    : isWide
-      ? 'lg'
-      : isMedium
-        ? 'md'
-        : 'sm';
+  const typeScale = getTvTypeScale(width);
   const recentBadgeLabel = t('recently_played_badge');
-  const recentlyPlayedIds = useMemo(
-    () => new Set(recentlyPlayed.map((item) => item.reciterId)),
-    [recentlyPlayed],
-  );
+
   const styles = useMemo(
     () =>
       createStyles(
@@ -225,40 +165,30 @@ export default function HomeScreen() {
         textPrimary,
         textSecondary,
         errorPrimary,
-        isVeryWide,
-        isWide,
+        isRTL,
+        typeScale.title,
+        typeScale.body,
+        typeScale.caption,
       ),
-    [bg, textPrimary, textSecondary, errorPrimary, isVeryWide, isWide],
+    [
+      bg,
+      textPrimary,
+      textSecondary,
+      errorPrimary,
+      isRTL,
+      typeScale.title,
+      typeScale.body,
+      typeScale.caption,
+    ],
   );
 
   useEffect(() => {
-    const lang = i18n.language === 'ar' ? 'ar' : 'en';
     loadReciters(lang);
-  }, [i18n.language, sourcesSignature, cacheEpoch, loadReciters]);
+  }, [lang, sourcesSignature, cacheEpoch, loadReciters]);
 
-  useEffect(() => {
-    setSelectedRiwaya('all');
-    setSelectedLetter('all');
-  }, [i18n.language]);
-
-  useEffect(() => {
-    const rn = route.name as string | undefined;
-    if (rn === 'Search') {
-      const q = route.params?.q as string | undefined;
-      const riw = route.params?.riwaya as string | undefined;
-      setSearchQuery(q ?? '');
-      if (riw && (Object.values(Riwaya) as string[]).includes(riw)) {
-        setSelectedRiwaya(riw as Riwaya);
-      } else {
-        setSelectedRiwaya('all');
-      }
-    }
-  }, [route]);
-
-  const handleRetry = () => {
-    const lang = i18n.language === 'ar' ? 'ar' : 'en';
+  const handleRetry = useCallback(() => {
     loadReciters(lang);
-  };
+  }, [lang, loadReciters]);
 
   const handleReciterPress = useCallback(
     (reciter: Reciter) => {
@@ -267,178 +197,77 @@ export default function HomeScreen() {
     [navigation],
   );
 
-  const handleOpenBrowse = useCallback(() => {
-    navigation.navigate('Browse');
-  }, [navigation]);
-
-  const handleSearchFocusChange = useCallback((focused: boolean) => {
-    if (focused) setFocusedReciter(null);
-    setSearchFocused(focused);
+  const handleCycleSort = useCallback(() => {
+    setSortMode((prev) => NEXT_HOME_SORT[prev]);
   }, []);
 
-  const mostViewedReciters = useMemo<Reciter[]>(() => {
-    if (reciters.length === 0) {
-      return [];
-    }
+  const handleSeeAll = useCallback(() => {
+    navigation.navigate(
+      'Browse',
+      selectedRiwaya !== 'all' ? { riwaya: selectedRiwaya } : undefined,
+    );
+  }, [navigation, selectedRiwaya]);
 
-    return reciters
-      .map((reciter) => {
-        const viewCount = viewCounts[String(reciter.id)] ?? 0;
-        return { reciter, viewCount };
-      })
-      .filter(({ viewCount }) => viewCount > 0)
-      .sort((a, b) => b.viewCount - a.viewCount)
-      .slice(0, 10)
-      .map(({ reciter }) => reciter);
-  }, [reciters, viewCounts]);
-
-  const myFavoritedReciters = useMemo(() => {
-    if (!reciters.length || !favorites.length) return [];
-    const favSet = new Set(favorites);
-    return reciters
-      .filter((reciter) => favSet.has(String(reciter.id)))
-      .sort((a, b) => a.name.localeCompare(b.name, lang));
-  }, [reciters, favorites, lang]);
-  const recentlyPlayedReciters = useMemo(() => {
+  const continueListeningReciters = useMemo(() => {
     if (!reciters.length || !recentlyPlayed.length) return [];
     const reciterMap = new Map<string, Reciter>();
     reciters.forEach((r) => {
-      reciterMap.set(String(r.id), r);
+      const key = String(r.id);
+      if (!reciterMap.has(key)) reciterMap.set(key, r);
     });
 
-    // Map recently played IDs to actual reciter objects, maintaining order
-    return recentlyPlayed
-      .map((item) => reciterMap.get(item.reciterId))
-      .filter((reciter): reciter is Reciter => reciter !== undefined);
+    const seen = new Set<string>();
+    const result: Reciter[] = [];
+    for (const item of recentlyPlayed) {
+      if (seen.has(item.reciterId)) continue;
+      const match = reciterMap.get(item.reciterId);
+      if (!match) continue;
+      seen.add(item.reciterId);
+      result.push(match);
+      if (result.length === 4) break;
+    }
+    return result;
   }, [reciters, recentlyPlayed]);
-  // Reciters left after the riwaya filter - the base of both the alphabetical
-  // list and the search index.
-  const riwayaFilteredReciters = useMemo(() => {
-    if (selectedRiwaya === 'all') {
-      return reciters;
-    }
-    return reciters.filter(
-      (reciter) => reciter.moshaf.riwaya === selectedRiwaya,
+
+  const popularReciters = useMemo(() => {
+    if (!reciters.length) return [];
+    const seen = new Set<string>();
+    return reciters
+      .filter((r) => {
+        const key = String(r.id);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return (viewCounts[key] ?? 0) > 0;
+      })
+      .sort(
+        (a, b) =>
+          (viewCounts[String(b.id)] ?? 0) - (viewCounts[String(a.id)] ?? 0),
+      )
+      .slice(0, 10);
+  }, [reciters, viewCounts]);
+
+  const allRecitersFiltered = useMemo(() => {
+    const filtered =
+      selectedRiwaya === 'all'
+        ? reciters
+        : reciters.filter((r) => r.moshaf.riwaya === selectedRiwaya);
+    return sortHomeReciters(
+      filtered,
+      sortMode,
+      viewCounts,
+      favoriteCounts,
+      lang,
     );
-  }, [reciters, selectedRiwaya]);
+  }, [reciters, selectedRiwaya, sortMode, viewCounts, favoriteCounts, lang]);
 
-  // The base list is kept alphabetically sorted, so the no-query path and the
-  // search index agree on the order: a pending debounce must not reshuffle
-  // the grid.
-  const baseList = useMemo(() => {
-    return riwayaFilteredReciters
-      .slice()
-      .sort((a, b) => a.name.localeCompare(b.name, lang));
-  }, [riwayaFilteredReciters, lang]);
-
-  // Building the Fuse index is expensive, so it is cached and only rebuilt
-  // when the catalog or the language changes.
-  const searchIndex = useMemo(
-    () => buildReciterSearchIndex(baseList, lang),
-    [baseList, lang],
+  const previewReciters = useMemo(
+    () => allRecitersFiltered.slice(0, HOME_GRID_LIMIT),
+    [allRecitersFiltered],
   );
 
-  const filteredReciters = useMemo(() => {
-    const normalizedQuery = normalizeSearchText(searchQuery, lang);
-
-    // 1. No search query: the alphabetical list, narrowed by the letter filter.
-    if (!normalizedQuery.length) {
-      if (!selectedLetter || selectedLetter === 'all') {
-        return baseList;
-      }
-      return baseList.filter((reciter) => {
-        const reciterFirstChar = reciter.name.charAt(0);
-        if (lang === 'ar') {
-          const normalizedChar = normalizeArabicLetter(reciterFirstChar);
-          return normalizedChar === selectedLetter;
-        }
-        return reciterFirstChar.toUpperCase() === selectedLetter.toUpperCase();
-      });
-    }
-
-    // 2. With a search query: fuzzy search (relevance order, no alphabetical
-    // sort) on the debounced query, using the cached index.
-    return searchReciters(searchIndex, debouncedQuery, lang);
-  }, [
-    baseList,
-    searchIndex,
-    searchQuery,
-    debouncedQuery,
-    lang,
-    selectedLetter,
-  ]);
-
-  const { cardsPerRow, itemWidth } = useReciterGridLayout(
-    width - TV_RAIL_WIDTH,
-  );
+  const { itemWidth } = useReciterGridLayout(width - TV_RAIL_WIDTH);
   const { itemHeight } = useItemHeight();
-  const gridItemStyle = useMemo(() => ({ width: itemWidth }), [itemWidth]);
-  const reciterCount = filteredReciters.length;
 
-  const gridKey = buildHomeGridKey(isRTL, cardsPerRow);
-
-  // The header is a bounded, independently scrollable section above the grid.
-  // Letting it take the full screen would leave no room for reciter cards.
-  const headerViewportHeight =
-    headerHeight === null
-      ? 0
-      : Math.min(headerHeight, Math.round(height * 0.4));
-
-  // A key change unmounts the old grid during the commit mutation phase. This
-  // layout-effect cleanup runs at that boundary — after the last onFocus from
-  // the old grid, before any card in the new grid can claim focus — so it
-  // snapshots the card the user actually last focused.
-  useLayoutEffect(() => {
-    return () => {
-      lastFocusedIndexRef.current = liveFocusedCardRef.current;
-    };
-  }, [gridKey]);
-
-  // Keep grid focus valid across mount, search transitions, data shrink and
-  // the keyed remount forced by a header height / direction / column change.
-  // The pure helpers make the decision; this effect only drives the ref.
-  useEffect(() => {
-    if (reciterCount === 0) return;
-    const grid = gridRef.current;
-    if (!grid) return;
-
-    // The header is a sibling of the grid now, so card space and grid-row
-    // space are identical — no header offset at this ref.
-    const hasHeader = false;
-    const currentGridKey = gridKey;
-    const { currentCardIndex } = resolveRemountFocus({
-      previousGridKey: previousGridKeyRef.current,
-      gridKey: currentGridKey,
-      capturedCardIndex: lastFocusedIndexRef.current,
-      liveGridRow: grid.currentlyFocusedItemIndex,
-      itemCount: reciterCount,
-      hasHeader,
-    });
-    lastFocusedIndexRef.current = currentCardIndex;
-    previousGridKeyRef.current = currentGridKey;
-
-    const justLeftSearch = wasSearchFocusedRef.current && !searchFocused;
-    const { focusRow } = resolveGridRowFocus({
-      searchFocused,
-      justLeftSearch,
-      dataReady: reciterCount > 0,
-      itemCount: reciterCount,
-      currentIndex: currentCardIndex,
-      hasHeader,
-    });
-    wasSearchFocusedRef.current = searchFocused;
-
-    if (focusRow === null) return;
-
-    grid.focus(focusRow);
-    const restoredCardIndex = gridRowToCardIndex(focusRow, hasHeader);
-    lastFocusedIndexRef.current = restoredCardIndex;
-    liveFocusedCardRef.current = restoredCardIndex;
-  }, [gridKey, searchFocused, reciterCount]);
-
-  // One warning line for any failed source, shown alongside cached/other
-  // sources and on the empty state so a dead source is never mistaken for a
-  // genuinely empty catalog.
   const sourceWarning =
     sourceErrorCount > 0 ? (
       <Text style={styles.sourceWarning} accessibilityRole="alert">
@@ -468,7 +297,7 @@ export default function HomeScreen() {
     );
   }
 
-  if (!loading && reciters.length === 0) {
+  if (reciters.length === 0) {
     return (
       <View style={styles.centerContainer}>
         {sourceWarning}
@@ -482,105 +311,86 @@ export default function HomeScreen() {
     );
   }
 
-  // Measured once bare, then rendered in its own bounded scroll view above the
-  // grid. Keeping focusable header controls out of the virtualized grid makes
-  // them reachable with the remote instead of being skipped.
-  const homeHeader = (
-    <HomeHeader
-      searchQuery={searchQuery}
-      onSearchQueryChange={setSearchQuery}
-      onSearchFocusChange={handleSearchFocusChange}
-      isDark={isDark}
-      isRTL={isRTL}
-      continueListeningReciters={recentlyPlayedReciters.slice(0, 4)}
-      popularReciters={mostViewedReciters}
-      myFavoritedReciters={myFavoritedReciters}
-      recentlyPlayedIds={recentlyPlayedIds}
-      recentBadgeLabel={recentBadgeLabel}
-      itemWidth={itemWidth}
-      itemHeight={itemHeight}
-      cardSize={cardSize}
-      caption={caption}
-      titleFontSize={titleFontSize}
-      viewCounts={viewCounts}
-      favoriteCounts={favoriteCounts}
-      onReciterPress={handleReciterPress}
-      isVeryWide={isVeryWide}
-      isWide={isWide}
-      textPrimary={textPrimary}
-      reciterCount={reciterCount}
-      onHeight={setHeaderHeight}
-      onOpenFilters={handleOpenBrowse}
-      onOpenBrowse={handleOpenBrowse}
-      onFocusReciter={setFocusedReciter}
-    />
-  );
+  const hasContinue = continueListeningReciters.length > 0;
+  const hasPopular = popularReciters.length > 0;
 
   return (
     <View style={styles.container}>
       {sourceWarning}
-
-      {headerHeight === null ? (
-        // One-frame measuring pass: keep it bare so HomeHeader can report its
-        // height without a scroll wrapper changing the measurement.
-        homeHeader
-      ) : (
-        <View style={styles.body}>
-          <SpatialNavigationScrollView
-            style={
-              reciterCount === 0
-                ? styles.scroll
-                : { height: headerViewportHeight }
-            }
-            offsetFromStart={20}
-          >
-            {homeHeader}
-          </SpatialNavigationScrollView>
-          {reciterCount > 0 && (
-            <View style={styles.gridViewport}>
-              <SpatialNavigationVirtualizedGrid<Reciter>
-                key={gridKey}
-                ref={gridRef}
-                data={filteredReciters}
-                renderItem={({ item, index }) => (
-                  <View style={gridItemStyle}>
-                    <ReciterCard
-                      reciter={item}
-                      onPress={handleReciterPress}
-                      onFocus={() => {
-                        liveFocusedCardRef.current = index;
-                      }}
-                      onFocusReciter={setFocusedReciter}
-                      viewCount={viewCounts[item.id.toString()]}
-                      favoriteCount={favoriteCounts[item.id.toString()]}
-                      isRecentlyPlayed={recentlyPlayedIds.has(String(item.id))}
-                      recentBadgeLabel={recentBadgeLabel}
-                      isDark={isDark}
-                      isRTL={isRTL}
-                      itemHeight={itemHeight}
-                      cardSize={cardSize}
-                      caption={caption}
-                    />
-                  </View>
-                )}
-                numberOfColumns={cardsPerRow}
-                itemHeight={getVirtualGridRowHeight(itemHeight)}
-                additionalRenderedRows={2}
-                rowContainerStyle={getVirtualGridRowContainerStyle(isRTL)}
-              />
-            </View>
+      <SpatialNavigationScrollView style={styles.scroll} offsetFromStart={56}>
+        <SpatialNavigationView direction="vertical" style={styles.content}>
+          {hasContinue && (
+            <SectionFeatured
+              title={`${t('continue_listening')} (${continueListeningReciters.length})`}
+              reciters={continueListeningReciters}
+              variant="wide"
+              itemWidth={itemWidth}
+              itemHeight={itemHeight}
+              typeScale={typeScale}
+              isDark={isDark}
+              isRTL={isRTL}
+              showRecentTag
+              recentBadgeLabel={recentBadgeLabel}
+              onReciterPress={handleReciterPress}
+              textPrimary={textPrimary}
+              preferredFocus
+            />
           )}
-        </View>
-      )}
-      {focusedReciter && (
-        <View style={styles.detailOverlay} pointerEvents="box-none">
-          <ReciterDetail
-            reciter={focusedReciter}
-            isRTL={isRTL}
-            isDark={isDark}
-          />
-        </View>
-      )}
+
+          {hasPopular && (
+            <SectionFeatured
+              title={`${t('popular_recitations')} (${popularReciters.length})`}
+              reciters={popularReciters}
+              variant="popular"
+              itemWidth={itemWidth}
+              itemHeight={itemHeight}
+              typeScale={typeScale}
+              isDark={isDark}
+              isRTL={isRTL}
+              showRecentTag={false}
+              onReciterPress={handleReciterPress}
+              textPrimary={textPrimary}
+              preferredFocus={!hasContinue}
+            />
+          )}
+
+          <View style={styles.allRecitersHeader}>
+            <Text style={styles.sectionTitle}>
+              {t('all_reciters')} ({allRecitersFiltered.length})
+            </Text>
+            <FilterPills
+              selectedRiwaya={selectedRiwaya}
+              onSelectRiwaya={setSelectedRiwaya}
+              sortMode={sortMode}
+              onCycleSort={handleCycleSort}
+              totalCount={allRecitersFiltered.length}
+              onSeeAll={handleSeeAll}
+              isDark={isDark}
+              isRTL={isRTL}
+              typeScale={typeScale}
+            />
+          </View>
+
+          {previewReciters.length > 0 ? (
+            <SectionRecitersGrid
+              reciters={previewReciters}
+              windowWidth={width}
+              itemHeight={itemHeight}
+              typeScale={typeScale}
+              isDark={isDark}
+              isRTL={isRTL}
+              preferredFocus={!hasContinue && !hasPopular}
+              onReciterPress={handleReciterPress}
+            />
+          ) : (
+            <EmptyState
+              icon="search-outline"
+              title={t('No_Search_Results_Title')}
+              message={t('No_Search_Results_Content')}
+            />
+          )}
+        </SpatialNavigationView>
+      </SpatialNavigationScrollView>
     </View>
   );
 }

@@ -16,7 +16,6 @@ import {
 } from 'react-tv-space-navigation';
 
 import EmptyState from '../components/empty-state';
-import { type ReciterCardSize } from '../components/reciter-card';
 import RetryButton from '../components/retry-button';
 import SectionFeatured from '../components/section-featured';
 import {
@@ -27,12 +26,10 @@ import {
   TV_SAFE_AREA,
 } from '../constants/tv-tokens';
 import { useFavorites } from '../context/favorites.context';
-import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
 import { useItemHeight } from '../hooks/ise-item-height';
 import { useReciterGridLayout } from '../hooks/use-reciter-grid-layout';
 import { useRecitersLoader } from '../hooks/use-reciters-loader';
-import { useViewCounts } from '../hooks/use-view-counts';
 import { Reciter } from '../types';
 import { buildHomeShelves } from '../utils/home-shelves';
 
@@ -64,9 +61,7 @@ export default function FavoritesScreen() {
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  const { viewCounts } = useViewCounts();
   const { favorites, favoriteCounts } = useFavorites();
-  const { recentlyPlayed } = useRecentlyPlayed();
   const { enabledSources, isDark, cacheEpoch } = useSettings();
 
   const enabledSourcesRef = useRef(enabledSources);
@@ -137,22 +132,8 @@ export default function FavoritesScreen() {
   );
 
   const { bg, textPrimary, errorPrimary } = getThemeColors(isDark);
-  const { title: titleFontSize, caption } = getTvTypeScale(width);
-  const isVeryWide = width >= 2800;
-  const isWide = width >= 2200 && width < 2800;
-  const isMedium = width >= 1600 && width < 2200;
-  const cardSize: ReciterCardSize = isVeryWide
-    ? 'xl'
-    : isWide
-      ? 'lg'
-      : isMedium
-        ? 'md'
-        : 'sm';
-  const recentBadgeLabel = t('recently_played_badge');
-  const recentlyPlayedIds = useMemo(
-    () => new Set(recentlyPlayed.map((item) => item.reciterId)),
-    [recentlyPlayed],
-  );
+  const typeScale = getTvTypeScale(width);
+  const { title: titleFontSize } = typeScale;
   const { itemWidth } = useReciterGridLayout(width - TV_RAIL_WIDTH);
   const { itemHeight } = useItemHeight();
   const styles = useMemo(
@@ -199,17 +180,13 @@ export default function FavoritesScreen() {
                 key={shelf.id}
                 title={`${t(shelf.titleKey)} (${shelf.reciters.length})`}
                 reciters={shelf.reciters}
+                variant="popular"
                 itemWidth={itemWidth}
                 itemHeight={itemHeight}
-                cardSize={cardSize}
-                caption={caption}
-                titleFontSize={titleFontSize}
+                typeScale={typeScale}
                 isDark={isDark}
                 isRTL={isRTL}
-                recentlyPlayedIds={recentlyPlayedIds}
-                recentBadgeLabel={recentBadgeLabel}
-                viewCounts={viewCounts}
-                favoriteCounts={favoriteCounts}
+                showRecentTag={false}
                 onReciterPress={handleReciterPress}
                 textPrimary={textPrimary}
                 preferredFocus={index === 0}
@@ -219,17 +196,13 @@ export default function FavoritesScreen() {
               <SectionFeatured
                 title={`${t('most_favorited')} (${mostFavoritedReciters.length})`}
                 reciters={mostFavoritedReciters}
+                variant="popular"
                 itemWidth={itemWidth}
                 itemHeight={itemHeight}
-                cardSize={cardSize}
-                caption={caption}
-                titleFontSize={titleFontSize}
+                typeScale={typeScale}
                 isDark={isDark}
                 isRTL={isRTL}
-                recentlyPlayedIds={recentlyPlayedIds}
-                recentBadgeLabel={recentBadgeLabel}
-                viewCounts={viewCounts}
-                favoriteCounts={favoriteCounts}
+                showRecentTag={false}
                 onReciterPress={handleReciterPress}
                 textPrimary={textPrimary}
               />

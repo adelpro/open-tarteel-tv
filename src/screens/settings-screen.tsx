@@ -230,12 +230,14 @@ function createStyles(isDark: boolean, isRTL: boolean) {
       // For RTL spatial engine geometric calculations to be correct with flipped TV hardware events,
       // we must lay out physically LTR and flip visually to RTL using scaleX.
       flexDirection: 'row',
+      paddingHorizontal: 16,
+      paddingVertical: 10,
       transform: mirrorTransform,
     },
     column: {
       flex: 1,
-      paddingRight: isRTL ? 0 : 40,
-      paddingLeft: isRTL ? 40 : 0,
+      paddingRight: isRTL ? 0 : 32,
+      paddingLeft: isRTL ? 32 : 0,
       // Counter scale to undo the text/content mirroring
       transform: mirrorTransform,
     },

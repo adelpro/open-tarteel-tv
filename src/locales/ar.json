@@ -57,6 +57,12 @@
   "browse": "تصفح",
   "library": "مكتبتي",
   "reciters": "القراء",
+  "all_reciters": "جميع القراء",
+  "see_all_count": "عرض الكل ({{count}})",
+  "sort_most_listened": "الأكثر استماعًا",
+  "sort_most_favorited": "الأكثر تفضيلًا",
+  "sort_az": "أ–ي",
+  "sort_label": "الترتيب",
   "reciter": "القارئ",
   "playlist": "القائمة",
   "riwaya": {

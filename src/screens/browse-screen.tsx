@@ -28,7 +28,7 @@ import {
 } from 'react-tv-space-navigation';
 
 import EmptyState from '../components/empty-state';
-import ReciterCard, { type ReciterCardSize } from '../components/reciter-card';
+import ReciterCard from '../components/reciter-card';
 import RetryButton from '../components/retry-button';
 import SearchInput from '../components/search-input';
 import SectionFilters from '../components/section-filters';
@@ -40,17 +40,13 @@ import {
   TV_RAIL_WIDTH,
   TV_SAFE_AREA,
 } from '../constants/tv-tokens';
-import { useFavorites } from '../context/favorites.context';
-import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
 import { useItemHeight } from '../hooks/ise-item-height';
 import { useDebouncedValue } from '../hooks/use-debounced-value';
 import { useReciterGridLayout } from '../hooks/use-reciter-grid-layout';
 import { useRecitersLoader } from '../hooks/use-reciters-loader';
-import { useViewCounts } from '../hooks/use-view-counts';
 import { Reciter, Riwaya } from '../types';
 import { resolveBrowseFocusRow } from '../utils/browse-grid-focus';
-import { toFiniteGridRow } from '../utils/home-grid-focus';
 import {
   getVirtualGridRowContainerStyle,
   getVirtualGridRowHeight,
@@ -59,14 +55,16 @@ import {
   buildReciterSearchIndex,
   searchReciters,
 } from '../utils/reciter-search';
+import { getRiwayaLabelKey } from '../utils/riwaya-label';
 import { resolveRiwayaParam } from '../utils/riwaya-param';
 import { normalizeArabicLetter, normalizeSearchText } from '../utils/search';
+import { getSourceLabelKey } from '../utils/source-label';
 
 function createStyles(
   bg: string,
   textPrimary: string,
   titleFontSize: number,
-  controlsHeight: number,
+  filterRowHeight: number,
 ) {
   return StyleSheet.create({
     container: {
@@ -75,12 +73,14 @@ function createStyles(
       paddingHorizontal: TV_SAFE_AREA.inline,
       paddingVertical: TV_SAFE_AREA.block,
     },
-    // The library's ScrollView forces `flex: 1`, which ignores a height set on
-    // it directly. A sized wrapper gives the filter stack real vertical room
-    // while the inner scroll view still handles remote scrolling.
-    controlsBox: { height: controlsHeight, flexShrink: 0, marginBottom: 12 },
-    controls: { flex: 1 },
-    gridViewport: { flex: 1, overflow: 'hidden' },
+    // SpatialNavigationScrollView forces `flex: 1`, so wrap horizontal chip
+    // rows in fixed-height boxes to preserve their vertical footprint.
+    filterRowBox: {
+      height: filterRowHeight,
+      flexShrink: 0,
+      marginBottom: 8,
+    },
+    gridViewport: { flex: 1, overflow: 'hidden', paddingTop: 4 },
     title: {
       color: textPrimary,
       fontSize: titleFontSize,
@@ -102,6 +102,17 @@ function focusWhenReady(ref: React.RefObject<SpatialNavigationNodeRef | null>) {
   }
 }
 
+function focusGridRowWhenReady(
+  ref: React.RefObject<SpatialNavigationVirtualizedListRef>,
+  row: number,
+) {
+  try {
+    ref.current?.focus(row);
+  } catch {
+    // Grid not mounted yet.
+  }
+}
+
 /** Dedicated TV search and filter screen. */
 export default function BrowseScreen() {
   const { t, i18n } = useTranslation();
@@ -110,10 +121,7 @@ export default function BrowseScreen() {
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { width, height } = useWindowDimensions();
-  const { viewCounts } = useViewCounts();
-  const { favoriteCounts } = useFavorites();
-  const { recentlyPlayed } = useRecentlyPlayed();
+  const { width } = useWindowDimensions();
   const { enabledSources, isDark, cacheEpoch } = useSettings();
 
   const enabledSourcesRef = useRef(enabledSources);
@@ -160,27 +168,18 @@ export default function BrowseScreen() {
   }, [lang, loadReciters]);
 
   const { bg, textPrimary, errorPrimary } = getThemeColors(isDark);
-  const { title: titleFontSize, caption } = getTvTypeScale(width);
-  const isVeryWide = width >= 2800;
-  const isWide = width >= 2200 && width < 2800;
-  const isMedium = width >= 1600 && width < 2200;
-  const cardSize: ReciterCardSize = isVeryWide
-    ? 'xl'
-    : isWide
-      ? 'lg'
-      : isMedium
-        ? 'md'
-        : 'sm';
-  const recentBadgeLabel = t('recently_played_badge');
-  const recentlyPlayedIds = useMemo(
-    () => new Set(recentlyPlayed.map((item) => item.reciterId)),
-    [recentlyPlayed],
-  );
-  const controlsHeight = Math.round(height * 0.65);
+  const typeScale = getTvTypeScale(width);
+  const { title: titleFontSize } = typeScale;
+  const filterRowHeight = typeScale.minTarget + 20;
   const styles = useMemo(
-    () => createStyles(bg, textPrimary, titleFontSize, controlsHeight),
-    [bg, textPrimary, titleFontSize, controlsHeight],
+    () => createStyles(bg, textPrimary, titleFontSize, filterRowHeight),
+    [bg, textPrimary, titleFontSize, filterRowHeight],
   );
+
+  const handleSelectRiwaya = useCallback((riwaya: Riwaya | 'all') => {
+    setSelectedRiwaya(riwaya);
+    setSelectedLetter('all');
+  }, []);
 
   const riwayaFilteredReciters = useMemo(
     () =>
@@ -245,10 +244,14 @@ export default function BrowseScreen() {
     width - TV_RAIL_WIDTH,
   );
   const { itemHeight } = useItemHeight();
-  const gridItemStyle = useMemo(() => ({ width: itemWidth }), [itemWidth]);
+  const gridItemStyle = useMemo(
+    () => ({ width: itemWidth, paddingTop: 8, paddingBottom: 4 }),
+    [itemWidth],
+  );
   const gridRef = useRef<SpatialNavigationVirtualizedListRef>(null!);
   const searchFocusRef = useRef<SpatialNavigationNodeRef | null>(null);
   const reciterCount = filteredReciters.length;
+  const gridKey = `${selectedRiwaya}-${selectedLetter}-${debouncedQuery}-${isRTL}-${cardsPerRow}`;
 
   useFocusEffect(
     useCallback(() => {
@@ -259,23 +262,22 @@ export default function BrowseScreen() {
     }, []),
   );
 
-  // A filter change can unregister the focused virtual node. Clamp and refocus
-  // so DPAD never lands on the header or on nothing.
+  // Only move focus to the grid when exiting an active text-input search;
+  // clicking a Riwaya/letter filter chip keeps focus on the chip bar.
   useEffect(() => {
-    if (reciterCount === 0) return;
-    const grid = gridRef.current;
-    if (!grid) return;
-
     const justLeftSearch = wasSearchFocusedRef.current && !searchFocused;
+    wasSearchFocusedRef.current = searchFocused;
+    if (!justLeftSearch || reciterCount === 0) return;
+
     const row = resolveBrowseFocusRow({
       searchFocused,
-      justLeftSearch,
+      justLeftSearch: true,
       itemCount: reciterCount,
-      currentIndex: toFiniteGridRow(grid.currentlyFocusedItemIndex),
+      currentIndex: 0,
     });
-    wasSearchFocusedRef.current = searchFocused;
-
-    if (row !== null) grid.focus(row);
+    if (row !== null) {
+      focusGridRowWhenReady(gridRef, row);
+    }
   }, [reciterCount, searchFocused]);
 
   const handleReciterPress = useCallback(
@@ -321,20 +323,24 @@ export default function BrowseScreen() {
         onFocusChange={setSearchFocused}
         isDark={isDark}
       />
-      <SectionFilters
-        selectedRiwaya={selectedRiwaya}
-        onSelectRiwaya={setSelectedRiwaya}
-        isRTL={isRTL}
-      />
-      <SectionLetterFilter
-        letters={letters}
-        selectedLetter={selectedLetter}
-        onSelectLetter={(letter) =>
-          setSelectedLetter(selectedLetter === letter ? 'all' : letter)
-        }
-        isRTL={isRTL}
-        script={script}
-      />
+      <View style={styles.filterRowBox}>
+        <SectionFilters
+          selectedRiwaya={selectedRiwaya}
+          onSelectRiwaya={handleSelectRiwaya}
+          isRTL={isRTL}
+        />
+      </View>
+      <View style={styles.filterRowBox}>
+        <SectionLetterFilter
+          letters={letters}
+          selectedLetter={selectedLetter}
+          onSelectLetter={(letter) =>
+            setSelectedLetter(selectedLetter === letter ? 'all' : letter)
+          }
+          isRTL={isRTL}
+          script={script}
+        />
+      </View>
       <Text style={styles.title}>
         {t('reciters')} ({reciterCount})
       </Text>
@@ -342,27 +348,27 @@ export default function BrowseScreen() {
       {reciterCount > 0 ? (
         <View style={styles.gridViewport}>
           <SpatialNavigationVirtualizedGrid<Reciter>
+            key={gridKey}
             ref={gridRef}
             data={filteredReciters}
             renderItem={({ item }) => (
               <View style={gridItemStyle}>
                 <ReciterCard
                   reciter={item}
-                  onPress={handleReciterPress}
-                  viewCount={viewCounts[String(item.id)]}
-                  favoriteCount={favoriteCounts[String(item.id)]}
-                  isRecentlyPlayed={recentlyPlayedIds.has(String(item.id))}
-                  recentBadgeLabel={recentBadgeLabel}
+                  variant="grid"
+                  showRecentTag={false}
+                  riwayaLabel={t(getRiwayaLabelKey(item.moshaf.riwaya))}
+                  sourceLabel={t(getSourceLabelKey(item.source))}
+                  typeScale={typeScale}
                   isDark={isDark}
                   isRTL={isRTL}
                   itemHeight={itemHeight}
-                  cardSize={cardSize}
-                  caption={caption}
+                  onPress={handleReciterPress}
                 />
               </View>
             )}
             numberOfColumns={cardsPerRow}
-            itemHeight={getVirtualGridRowHeight(itemHeight)}
+            itemHeight={getVirtualGridRowHeight(itemHeight) + 12}
             additionalRenderedRows={2}
             rowContainerStyle={getVirtualGridRowContainerStyle(isRTL)}
           />

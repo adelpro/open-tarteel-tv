@@ -1,216 +1,137 @@
 import { memo, type Ref, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Ionicons } from '@expo/vector-icons';
 import {
   SpatialNavigationFocusableView,
   type SpatialNavigationNodeRef,
 } from 'react-tv-space-navigation';
 
-import { Reciter, Riwaya } from '../types';
-import RiwayaTag from './riwaya-tag';
-import SourceTag from './source-tag';
+import CardTags from './card-tags';
 import {
-  colorPrimaryDark,
-  colorPrimaryLight,
   getThemeColors,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
+  type TvTypeScale,
 } from '../constants/tv-tokens';
+import { Reciter } from '../types';
 
-export type ReciterCardSize = 'sm' | 'md' | 'lg' | 'xl';
+export type ReciterCardVariant = 'wide' | 'popular' | 'grid' | 'compact';
 
 type ReciterCardProps = {
   reciter: Reciter;
-  preferredFocus?: boolean;
-  onPress: (reciter: Reciter) => void;
-  /** Fired when spatial navigation focuses this card (used to track grid focus). */
-  onFocus?: () => void;
-  /** Realtime detail feed for shelf cards; `null` means focus left. */
-  onFocusReciter?: (reciter: Reciter | null) => void;
-  viewCount?: number;
-  favoriteCount?: number;
-  focusRef?: Ref<SpatialNavigationNodeRef>;
-  isRecentlyPlayed: boolean;
-  recentBadgeLabel: string;
+  variant?: ReciterCardVariant;
+  showRecentTag?: boolean;
+  recentLabel?: string;
+  riwayaLabel: string;
+  sourceLabel: string;
+  typeScale: TvTypeScale;
   isDark: boolean;
   isRTL: boolean;
   itemHeight: number;
-  cardSize: ReciterCardSize;
-  caption: number;
+  preferredFocus?: boolean;
+  focusRef?: Ref<SpatialNavigationNodeRef>;
+  onPress: (reciter: Reciter) => void;
+  onFocus?: () => void;
 };
 
-const RIWAYA_LABEL: Record<Riwaya, string> = {
-  [Riwaya.HAFS_A_ASIM]: 'Hafs',
-  [Riwaya.WARSH_AN_NAFI]: 'Warsh',
-  [Riwaya.QALUN_AN_NAFI]: 'Qalun',
-  [Riwaya.ALDURI_AN_ALKAISSAI]: 'Ad-Duri',
-  [Riwaya.KHALAF_AN_HAMZAH]: 'Khalaf',
-  [Riwaya.AL_BAZZI_AN_IBN_KATHIR]: 'Al-Bazzi',
-  [Riwaya.AL_SOOSI_AN_ABU_AMR]: 'Al-Soosi',
-  [Riwaya.AL_DOORI_AN_ABU_AMR]: 'Al-Doori (Abu Amr)',
-  [Riwaya.SHUABA_AN_ASIM]: "Shu'ba",
-  [Riwaya.IBN_ZAKWAN]: 'Ibn Zakwan',
-  [Riwaya.HISHAM]: 'Hisham',
-  [Riwaya.IBN_JAMMAZ]: 'Ibn Jammaz',
-  [Riwaya.YAQOUB]: "Ya'qoub",
+const PADDING_VERTICAL: Record<ReciterCardVariant, number> = {
+  wide: 16,
+  popular: 16,
+  grid: 14,
+  compact: 12,
 };
 
-const PADDING_VERTICAL: Record<ReciterCardSize, number> = {
-  xl: 28,
-  lg: 24,
-  md: 20,
-  sm: 20,
-};
-
-const PADDING_HORIZONTAL: Record<ReciterCardSize, number> = {
-  xl: 24,
-  lg: 20,
-  md: 16,
-  sm: 16,
-};
-
-const NAME_FONT_SIZE: Record<ReciterCardSize, number> = {
-  xl: 26,
-  lg: 24,
-  md: 20,
-  sm: 18,
-};
-
-const DESC_FONT_SIZE: Record<ReciterCardSize, number> = {
-  xl: 18,
-  lg: 16,
-  md: 15,
-  sm: 14,
+const PADDING_HORIZONTAL: Record<ReciterCardVariant, number> = {
+  wide: 16,
+  popular: 16,
+  grid: 16,
+  compact: 14,
 };
 
 function createStyles(
+  variant: ReciterCardVariant,
+  typeScale: TvTypeScale,
+  isDark: boolean,
   isRTL: boolean,
   itemHeight: number,
-  isDark: boolean,
-  cardSize: ReciterCardSize,
-  caption: number,
 ) {
-  const { textPrimary, textSecondary, cardBg, border, ring } =
+  const { textPrimary, textSecondary, cardBg, focusBg, border, ring } =
     getThemeColors(isDark);
 
   return StyleSheet.create({
     reciterCard: {
-      position: 'relative',
       direction: isRTL ? 'rtl' : 'ltr',
-      height: itemHeight + 5,
+      height: itemHeight,
+      justifyContent: 'space-between',
       backgroundColor: cardBg,
-      paddingVertical: PADDING_VERTICAL[cardSize],
-      paddingHorizontal: PADDING_HORIZONTAL[cardSize],
-      margin: 2,
-      borderRadius: 8,
+      paddingVertical: PADDING_VERTICAL[variant],
+      paddingHorizontal: PADDING_HORIZONTAL[variant],
+      borderRadius: 10,
       borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: border,
     },
     reciterCardFocused: {
-      backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
+      backgroundColor: focusBg,
       borderColor: ring,
       transform: [{ scale: TV_FOCUS_SCALE }],
       zIndex: 20,
     },
+    textGroup: {
+      width: '100%',
+    },
     reciterName: {
-      fontSize: NAME_FONT_SIZE[cardSize],
-      fontWeight: 'bold',
+      fontSize: typeScale.title,
+      fontWeight: '700',
       color: textPrimary,
-      // Clear the absolutely positioned riwaya/source tags at the top.
-      marginTop: 18,
-      marginBottom: 5,
       width: '100%',
     },
     reciterDesc: {
-      fontSize: DESC_FONT_SIZE[cardSize],
+      fontSize: typeScale.body,
+      fontWeight: '400',
       color: textSecondary,
+      marginTop: 4,
       width: '100%',
-    },
-    footer: {
-      flexDirection: 'row-reverse',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      marginTop: 8,
-    },
-    counter: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
-    counterText: {
-      fontSize: caption,
-      color: textSecondary,
-      width: 'auto',
-    },
-    tagsContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      position: 'absolute',
-      top: 6,
-      end: 6,
-      gap: 6,
-    },
-    recentlyPlayedBadge: {
-      backgroundColor: colorPrimaryDark,
-      paddingVertical: 4,
-      paddingHorizontal: 8,
-      borderRadius: 6,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-    recentlyPlayedText: {
-      color: '#fff',
-      fontSize: caption,
-      fontWeight: 'bold',
     },
   });
 }
 
+/** Context-free text-only reciter card optimized for 10-foot TV scanning. */
 const ReciterCard = ({
   reciter,
-  preferredFocus = false,
-  onPress,
-  onFocus,
-  onFocusReciter,
-  viewCount,
-  favoriteCount,
-  focusRef,
-  isRecentlyPlayed,
-  recentBadgeLabel,
+  variant = 'grid',
+  showRecentTag = false,
+  recentLabel,
+  riwayaLabel,
+  sourceLabel,
+  typeScale,
   isDark,
   isRTL,
   itemHeight,
-  cardSize,
-  caption,
+  preferredFocus = false,
+  focusRef,
+  onPress,
+  onFocus,
 }: ReciterCardProps) => {
-  const { textSecondary } = getThemeColors(isDark);
   const styles = useMemo(
-    () => createStyles(isRTL, itemHeight, isDark, cardSize, caption),
-    [isRTL, itemHeight, isDark, cardSize, caption],
+    () => createStyles(variant, typeScale, isDark, isRTL, itemHeight),
+    [variant, typeScale, isDark, isRTL, itemHeight],
   );
 
-  const badgeIconSize = Math.round(caption * 0.9);
   return (
     <SpatialNavigationFocusableView
       ref={focusRef}
-      onFocus={() => {
-        onFocus?.();
-        onFocusReciter?.(reciter);
-      }}
+      onFocus={onFocus}
       onSelect={() => onPress(reciter)}
     >
-      {({ isFocused }) => {
-        return (
-          <Pressable
-            style={[styles.reciterCard, isFocused && styles.reciterCardFocused]}
-            focusable
-            hasTVPreferredFocus={preferredFocus}
-            accessibilityRole="button"
-            accessibilityLabel={`Reciter ${reciter.name}, Moshaf ${reciter.moshaf.name}`}
-          >
+      {({ isFocused }) => (
+        <Pressable
+          style={[styles.reciterCard, isFocused && styles.reciterCardFocused]}
+          focusable
+          hasTVPreferredFocus={preferredFocus}
+          accessibilityRole="button"
+          accessibilityLabel={`Reciter ${reciter.name}, Moshaf ${reciter.moshaf.name}`}
+        >
+          <View style={styles.textGroup}>
             <Text
               style={styles.reciterName}
               numberOfLines={1}
@@ -223,48 +144,21 @@ const ReciterCard = ({
               numberOfLines={1}
               ellipsizeMode="tail"
             >
-              {reciter.moshaf.name} • {RIWAYA_LABEL[reciter.moshaf.riwaya]}
+              {reciter.moshaf.name}
             </Text>
+          </View>
 
-            <View style={styles.footer}>
-              {viewCount !== undefined && (
-                <View style={styles.counter}>
-                  <Ionicons
-                    name="eye-outline"
-                    size={badgeIconSize}
-                    color={textSecondary}
-                  />
-                  <Text style={styles.counterText}>{viewCount}</Text>
-                </View>
-              )}
-
-              {favoriteCount !== undefined && (
-                <View style={styles.counter}>
-                  <Ionicons
-                    name="heart-outline"
-                    size={badgeIconSize}
-                    color={textSecondary}
-                  />
-                  <Text style={styles.counterText}>{favoriteCount}</Text>
-                </View>
-              )}
-
-              {isRecentlyPlayed && (
-                <View style={styles.recentlyPlayedBadge}>
-                  <Ionicons name="play" size={badgeIconSize} color="#fff" />
-                  <Text style={styles.recentlyPlayedText}>
-                    {recentBadgeLabel}
-                  </Text>
-                </View>
-              )}
-            </View>
-            <View style={styles.tagsContainer}>
-              <RiwayaTag riwaya={reciter.moshaf.riwaya} />
-              <SourceTag source={reciter.source} />
-            </View>
-          </Pressable>
-        );
-      }}
+          <CardTags
+            riwayaLabel={riwayaLabel}
+            sourceLabel={sourceLabel}
+            recentLabel={recentLabel}
+            showRecentTag={showRecentTag}
+            captionSize={typeScale.caption}
+            isDark={isDark}
+            isRTL={isRTL}
+          />
+        </Pressable>
+      )}
     </SpatialNavigationFocusableView>
   );
 };
