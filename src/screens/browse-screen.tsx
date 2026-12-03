@@ -33,9 +33,13 @@ import RetryButton from '../components/retry-button';
 import SearchInput from '../components/search-input';
 import SectionFilters from '../components/section-filters';
 import SectionLetterFilter from '../components/section-letter-filter';
-import { colorPrimary } from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
-import { getTvTypeScale } from '../constants/tv-scale';
+import {
+  colorPrimary,
+  getThemeColors,
+  getTvTypeScale,
+  TV_RAIL_WIDTH,
+  TV_SAFE_AREA,
+} from '../constants/tv-tokens';
 import { useFavorites } from '../context/favorites.context';
 import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
@@ -65,7 +69,12 @@ function createStyles(
   controlsHeight: number,
 ) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: bg, padding: 20 },
+    container: {
+      flex: 1,
+      backgroundColor: bg,
+      paddingHorizontal: TV_SAFE_AREA.inline,
+      paddingVertical: TV_SAFE_AREA.block,
+    },
     // The library's ScrollView forces `flex: 1`, which ignores a height set on
     // it directly. A sized wrapper gives the filter stack real vertical room
     // while the inner scroll view still handles remote scrolling.
@@ -232,7 +241,9 @@ export default function BrowseScreen() {
     selectedLetter,
   ]);
 
-  const { cardsPerRow, itemWidth } = useReciterGridLayout(width);
+  const { cardsPerRow, itemWidth } = useReciterGridLayout(
+    width - TV_RAIL_WIDTH,
+  );
   const { itemHeight } = useItemHeight();
   const gridItemStyle = useMemo(() => ({ width: itemWidth }), [itemWidth]);
   const gridRef = useRef<SpatialNavigationVirtualizedListRef>(null!);

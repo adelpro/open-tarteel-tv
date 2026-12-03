@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTranslation } from 'react-i18next';
 
-import { getThemeColors } from '../constants/theme';
+import { getThemeColors } from '../constants/tv-tokens';
 import { useSettings } from '../context/settings.context';
 import { getAppVersion } from '../utils/app-info';
 

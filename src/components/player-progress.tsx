@@ -3,8 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { type AudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 
-import { colorPrimary } from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+import { colorPrimary, getThemeColors } from '../constants/tv-tokens';
 import { useSettings } from '../context/settings.context';
 
 /**

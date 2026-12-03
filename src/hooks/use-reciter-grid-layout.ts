@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { TV_SAFE_AREA } from '../constants/tv-tokens';
+
 export function useReciterGridLayout(width: number) {
   const cardsPerRow = useMemo(() => {
     if (width >= 2800) return 6;
@@ -9,9 +11,9 @@ export function useReciterGridLayout(width: number) {
   }, [width]);
 
   const itemWidth = useMemo(() => {
-    // Screen padding (20) plus the grid row's horizontal focus buffer (12),
+    // Safe-area inline padding (48) plus the grid row's horizontal focus buffer (12),
     // so scaled cards stay inside the grid's clipping viewport.
-    const contentPadding = 32;
+    const contentPadding = TV_SAFE_AREA.inline + 12;
     const rowGap = 12;
     const available = width - contentPadding * 2;
     const gutters = rowGap * (cardsPerRow - 1);

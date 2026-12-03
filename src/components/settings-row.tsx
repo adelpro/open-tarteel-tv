@@ -8,9 +8,10 @@ import {
   colorPrimary,
   colorPrimaryDark,
   colorPrimaryLight,
-  focusScale,
-} from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+  getThemeColors,
+  TV_FOCUS_RING_WIDTH,
+  TV_FOCUS_SCALE,
+} from '../constants/tv-tokens';
 
 type SettingRowProps = {
   label: string;
@@ -19,10 +20,11 @@ type SettingRowProps = {
   isDark: boolean;
   /** Render as an action row (no switch) instead of a toggle. */
   action?: boolean;
+  actionIcon?: keyof typeof Ionicons.glyphMap;
 };
 
 function createStyles(isDark: boolean) {
-  const { textPrimary, cardBg } = getThemeColors(isDark);
+  const { textPrimary, cardBg, ring } = getThemeColors(isDark);
 
   return StyleSheet.create({
     row: {
@@ -33,7 +35,7 @@ function createStyles(isDark: boolean) {
       padding: 15,
       paddingHorizontal: 20,
       borderRadius: 8,
-      borderWidth: 2,
+      borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: 'transparent',
       marginBottom: 10,
       // Add a minHeight to ensure it's easily focusable/clickable
@@ -41,8 +43,9 @@ function createStyles(isDark: boolean) {
     },
     rowFocused: {
       backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
-      borderColor: colorPrimary,
-      transform: [{ scale: focusScale }],
+      borderColor: ring,
+      transform: [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
     },
     label: {
       color: textPrimary,
@@ -53,7 +56,14 @@ function createStyles(isDark: boolean) {
 }
 
 export const SettingRow = memo(
-  ({ label, isEnabled, onToggle, isDark, action }: SettingRowProps) => {
+  ({
+    label,
+    isEnabled,
+    onToggle,
+    isDark,
+    action,
+    actionIcon = 'trash-outline',
+  }: SettingRowProps) => {
     const { textPrimary } = getThemeColors(isDark);
     const styles = useMemo(() => createStyles(isDark), [isDark]);
 
@@ -63,7 +73,7 @@ export const SettingRow = memo(
           <View style={[styles.row, isFocused && styles.rowFocused]}>
             <Text style={styles.label}>{label}</Text>
             {action ? (
-              <Ionicons name="trash-outline" size={22} color={textPrimary} />
+              <Ionicons name={actionIcon} size={22} color={textPrimary} />
             ) : (
               <View pointerEvents="none">
                 <Switch

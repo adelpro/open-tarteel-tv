@@ -11,13 +11,12 @@ import { Reciter, Riwaya } from '../types';
 import RiwayaTag from './riwaya-tag';
 import SourceTag from './source-tag';
 import {
-  colorPrimary,
   colorPrimaryDark,
   colorPrimaryLight,
-  FOCUS_RING_WIDTH,
-  focusScale,
-} from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+  getThemeColors,
+  TV_FOCUS_RING_WIDTH,
+  TV_FOCUS_SCALE,
+} from '../constants/tv-tokens';
 
 export type ReciterCardSize = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -92,7 +91,8 @@ function createStyles(
   cardSize: ReciterCardSize,
   caption: number,
 ) {
-  const { textPrimary, textSecondary, cardBg, border } = getThemeColors(isDark);
+  const { textPrimary, textSecondary, cardBg, border, ring } =
+    getThemeColors(isDark);
 
   return StyleSheet.create({
     reciterCard: {
@@ -104,14 +104,14 @@ function createStyles(
       paddingHorizontal: PADDING_HORIZONTAL[cardSize],
       margin: 2,
       borderRadius: 8,
-      borderWidth: FOCUS_RING_WIDTH,
+      borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: border,
     },
     reciterCardFocused: {
       backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
-      borderColor: colorPrimary,
-      transform: [{ scale: focusScale }],
-      zIndex: 2,
+      borderColor: ring,
+      transform: [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
     },
     reciterName: {
       fontSize: NAME_FONT_SIZE[cardSize],

@@ -3,8 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import RiwayaTag from './riwaya-tag';
 import SourceTag from './source-tag';
-import { getThemeColors } from '../constants/theme';
-import { getTvTypeScale } from '../constants/tv-scale';
+import { getThemeColors, getTvTypeScale } from '../constants/tv-tokens';
 import { Reciter } from '../types';
 
 type ReciterDetailProps = {

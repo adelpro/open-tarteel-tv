@@ -5,7 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { SpatialNavigationFocusableView } from 'react-tv-space-navigation';
 
-import { colorPrimary } from '../constants/interaction-colors';
+import {
+  colorPrimary,
+  TV_FOCUS_RING_WIDTH,
+  TV_FOCUS_SCALE,
+} from '../constants/tv-tokens';
 
 type RetryButtonProps = {
   onPress: () => void;
@@ -19,13 +23,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 2,
+    borderWidth: TV_FOCUS_RING_WIDTH,
     borderColor: colorPrimary,
   },
   retryButtonFocused: {
     backgroundColor: '#45a049',
     borderColor: '#fff',
-    transform: [{ scale: 1.08 }],
+    transform: [{ scale: TV_FOCUS_SCALE }],
+    zIndex: 20,
   },
   retryButtonIcon: {
     marginRight: 10,

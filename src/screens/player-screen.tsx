@@ -10,8 +10,11 @@ import {
 import Playlist from '../components/play-list';
 import PlayerComponent from '../components/player';
 import RetryButton from '../components/retry-button';
-import { colorPrimary } from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+import {
+  colorPrimary,
+  getThemeColors,
+  TV_SAFE_AREA,
+} from '../constants/tv-tokens';
 import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
 import { usePlayer } from '../hooks/use-player';
@@ -120,9 +123,8 @@ function createStyles(isDark: boolean) {
     mainContent: {
       flex: 1,
       flexDirection: 'row',
-      paddingHorizontal: 20,
-      paddingTop: 16,
-      paddingBottom: 20,
+      paddingHorizontal: TV_SAFE_AREA.inline,
+      paddingVertical: TV_SAFE_AREA.block,
     },
   });
 }

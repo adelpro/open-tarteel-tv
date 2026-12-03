@@ -19,9 +19,13 @@ import EmptyState from '../components/empty-state';
 import { type ReciterCardSize } from '../components/reciter-card';
 import RetryButton from '../components/retry-button';
 import SectionFeatured from '../components/section-featured';
-import { colorPrimary } from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
-import { getTvTypeScale } from '../constants/tv-scale';
+import {
+  colorPrimary,
+  getThemeColors,
+  getTvTypeScale,
+  TV_RAIL_WIDTH,
+  TV_SAFE_AREA,
+} from '../constants/tv-tokens';
 import { useFavorites } from '../context/favorites.context';
 import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
@@ -34,7 +38,12 @@ import { buildHomeShelves } from '../utils/home-shelves';
 
 function createStyles(bg: string, textPrimary: string, titleFontSize: number) {
   return StyleSheet.create({
-    container: { flex: 1, backgroundColor: bg, padding: 20 },
+    container: {
+      flex: 1,
+      backgroundColor: bg,
+      paddingHorizontal: TV_SAFE_AREA.inline,
+      paddingVertical: TV_SAFE_AREA.block,
+    },
     header: { flex: 0, marginBottom: 12 },
     title: {
       color: textPrimary,
@@ -144,7 +153,7 @@ export default function FavoritesScreen() {
     () => new Set(recentlyPlayed.map((item) => item.reciterId)),
     [recentlyPlayed],
   );
-  const { itemWidth } = useReciterGridLayout(width);
+  const { itemWidth } = useReciterGridLayout(width - TV_RAIL_WIDTH);
   const { itemHeight } = useItemHeight();
   const styles = useMemo(
     () => createStyles(bg, textPrimary, titleFontSize),

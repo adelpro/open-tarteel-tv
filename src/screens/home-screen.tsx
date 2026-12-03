@@ -23,16 +23,18 @@ import {
   type SpatialNavigationVirtualizedListRef,
 } from 'react-tv-space-navigation';
 
-import BrandHeader from '../components/brand-header';
 import EmptyState from '../components/empty-state';
 import HomeHeader from '../components/home-header';
 import ReciterCard, { type ReciterCardSize } from '../components/reciter-card';
 import ReciterDetail from '../components/reciter-detail';
 import RetryButton from '../components/retry-button';
-import SectionTopNav from '../components/section-top-nav';
-import { colorPrimary } from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
-import { getTvTypeScale } from '../constants/tv-scale';
+import {
+  colorPrimary,
+  getThemeColors,
+  getTvTypeScale,
+  TV_RAIL_WIDTH,
+  TV_SAFE_AREA,
+} from '../constants/tv-tokens';
 import { useFavorites } from '../context/favorites.context';
 import { useRecentlyPlayed } from '../context/recently-played.context';
 import { useSettings } from '../context/settings.context';
@@ -70,7 +72,8 @@ function createStyles(
     container: {
       flex: 1,
       backgroundColor: bg,
-      padding: 20,
+      paddingHorizontal: TV_SAFE_AREA.inline,
+      paddingVertical: TV_SAFE_AREA.block,
     },
     scroll: {
       flex: 1,
@@ -365,7 +368,9 @@ export default function HomeScreen() {
     selectedLetter,
   ]);
 
-  const { cardsPerRow, itemWidth } = useReciterGridLayout(width);
+  const { cardsPerRow, itemWidth } = useReciterGridLayout(
+    width - TV_RAIL_WIDTH,
+  );
   const { itemHeight } = useItemHeight();
   const gridItemStyle = useMemo(() => ({ width: itemWidth }), [itemWidth]);
   const reciterCount = filteredReciters.length;
@@ -513,8 +518,6 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <SectionTopNav isRTL={isRTL} isDark={isDark} />
-      <BrandHeader />
       {sourceWarning}
 
       {headerHeight === null ? (

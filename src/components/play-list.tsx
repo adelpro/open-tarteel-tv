@@ -13,8 +13,8 @@ import {
   colorPrimary,
   colorPrimaryDark,
   colorPrimaryLight,
-} from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+  getThemeColors,
+} from '../constants/tv-tokens';
 import { useSettings } from '../context/settings.context';
 import type { PlayerCoreState } from '../hooks/use-player';
 

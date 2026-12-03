@@ -8,7 +8,7 @@ import React, {
 import { I18nManager, StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import {
   SpatialNavigationFocusableView,
@@ -16,16 +16,17 @@ import {
   SpatialNavigationView,
 } from 'react-tv-space-navigation';
 
-import BrandHeader from '../components/brand-header';
 import { SettingRow } from '../components/settings-row';
 import { ACTIVE_SOURCES } from '../config/providers';
 import {
   colorPrimary,
   colorPrimaryDark,
   colorPrimaryLight,
-  focusScale,
-} from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+  getThemeColors,
+  TV_FOCUS_RING_WIDTH,
+  TV_FOCUS_SCALE,
+  TV_SAFE_AREA,
+} from '../constants/tv-tokens';
 import { ThemeMode, useSettings } from '../context/settings.context';
 import { getRecitersCacheTimestamp } from '../services/reciters-cache';
 
@@ -47,6 +48,7 @@ function formatTimestamp(ts: number): string {
 
 const SettingsScreen = () => {
   const { t } = useTranslation();
+  const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
   const firstItemRef = useRef<SpatialRef | null>(null);
   const {
@@ -92,7 +94,6 @@ const SettingsScreen = () => {
 
   return (
     <View style={styles.container}>
-      <BrandHeader />
       <Text style={styles.title}>{t('settings')}</Text>
 
       <SpatialNavigationScrollView style={styles.scroll}>
@@ -175,6 +176,26 @@ const SettingsScreen = () => {
                   : t('cache_empty')}
               </Text>
             </View>
+
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('About')}</Text>
+              <SettingRow
+                label={t('About')}
+                isEnabled={false}
+                action
+                actionIcon="information-circle-outline"
+                onToggle={() => navigation.navigate('About')}
+                isDark={isDark}
+              />
+              <SettingRow
+                label={t('Privacy')}
+                isEnabled={false}
+                action
+                actionIcon="shield-checkmark-outline"
+                onToggle={() => navigation.navigate('Privacy')}
+                isDark={isDark}
+              />
+            </View>
           </SpatialNavigationView>
         </SpatialNavigationView>
       </SpatialNavigationScrollView>
@@ -185,15 +206,16 @@ const SettingsScreen = () => {
 export default SettingsScreen;
 
 function createStyles(isDark: boolean, isRTL: boolean) {
-  const { bg, textPrimary, textSecondary, cardBg } = getThemeColors(isDark);
+  const { bg, textPrimary, textSecondary, cardBg, ring } =
+    getThemeColors(isDark);
   const mirrorTransform = isRTL ? [{ scaleX: -1 }] : [];
 
   return StyleSheet.create({
     container: {
       flex: 1,
       backgroundColor: bg,
-      padding: 20,
-      paddingHorizontal: 40,
+      paddingHorizontal: TV_SAFE_AREA.inline,
+      paddingVertical: TV_SAFE_AREA.block,
     },
     title: {
       color: textPrimary,
@@ -246,15 +268,16 @@ function createStyles(isDark: boolean, isRTL: boolean) {
       padding: 12,
       paddingHorizontal: 20,
       borderRadius: 8,
-      borderWidth: 2,
+      borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: 'transparent',
       marginBottom: 10,
       minHeight: 50,
     },
     themeRowFocused: {
       backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
-      borderColor: colorPrimary,
-      transform: [{ scale: focusScale }],
+      borderColor: ring,
+      transform: [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
     },
     themeRowSelected: {
       borderColor: colorPrimary,

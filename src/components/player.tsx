@@ -13,8 +13,9 @@ import PlayerProgress from './player-progress';
 import {
   colorPrimary,
   colorPrimaryLight,
-} from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+  getThemeColors,
+  TV_FOCUS_RING_WIDTH,
+} from '../constants/tv-tokens';
 import { useFavorites } from '../context/favorites.context';
 import { useSettings } from '../context/settings.context';
 import type { PlayerCoreState } from '../hooks/use-player';
@@ -204,7 +205,8 @@ export const Player = ({ player }: PlayerProps) => {
 };
 
 function createStyles(isDark: boolean) {
-  const { textPrimary, textSecondary, cardBg, border } = getThemeColors(isDark);
+  const { textPrimary, textSecondary, cardBg, border, ring } =
+    getThemeColors(isDark);
   const panelBg = cardBg;
   const controlBg = isDark ? '#232323' : '#E0E0E0';
   const controlBgWide = isDark ? '#2F2F2F' : '#DADADA';
@@ -243,7 +245,7 @@ function createStyles(isDark: boolean) {
       backgroundColor: controlBgWide,
       justifyContent: 'center',
       alignItems: 'center',
-      borderWidth: 2,
+      borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: 'transparent',
       padding: 0,
     },
@@ -255,10 +257,14 @@ function createStyles(isDark: boolean) {
       backgroundColor: controlBg,
       justifyContent: 'center',
       alignItems: 'center',
-      borderWidth: 2,
+      borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: 'transparent',
     },
-    controlBtnFocused: { backgroundColor: colorPrimaryLight },
+    controlBtnFocused: {
+      backgroundColor: colorPrimaryLight,
+      borderColor: ring,
+      zIndex: 20,
+    },
     controlBtnDisabled: { opacity: 0.4 },
     controlBtnActive: {
       borderColor: colorPrimary,

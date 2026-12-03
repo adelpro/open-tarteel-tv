@@ -10,7 +10,7 @@ import {
 
 import LanguageSwitch from '../components/language-switch';
 import MenuButton from '../components/menu-button';
-import { getThemeColors } from '../constants/theme';
+import { getThemeColors } from '../constants/tv-tokens';
 import { useSettings } from '../context/settings.context';
 
 function createStyles(isDark: boolean) {

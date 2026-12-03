@@ -13,11 +13,11 @@ import {
   colorPrimaryDark,
   colorPrimaryLight,
   colorPrimaryTint,
-  FOCUS_RING_WIDTH,
-  focusScale,
-} from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
-import { getTvTypeScale } from '../constants/tv-scale';
+  getThemeColors,
+  getTvTypeScale,
+  TV_FOCUS_RING_WIDTH,
+  TV_FOCUS_SCALE,
+} from '../constants/tv-tokens';
 
 type SearchInputProps = {
   value: string;
@@ -48,7 +48,7 @@ const SearchInput = ({
   const isWide = width >= 2200;
   const { title: searchFontSize } = getTvTypeScale(width);
 
-  const { cardBg, textPrimary, border } = getThemeColors(isDark);
+  const { cardBg, textPrimary, border, ring } = getThemeColors(isDark);
 
   const styles = useMemo(
     () =>
@@ -73,10 +73,10 @@ const SearchInput = ({
           alignItems: 'center',
           backgroundColor: cardBg,
           borderRadius: 8,
-          borderWidth: FOCUS_RING_WIDTH,
+          borderWidth: TV_FOCUS_RING_WIDTH,
           borderColor: border,
           paddingHorizontal: 8,
-          width: `${100 / focusScale}%`,
+          width: `${100 / TV_FOCUS_SCALE}%`,
           marginBottom: 16,
           alignSelf: 'center',
         },
@@ -85,19 +85,22 @@ const SearchInput = ({
         },
         searchInputFocused: {
           backgroundColor: isDark ? colorPrimaryDark : colorPrimaryTint,
-          borderColor: colorPrimary,
-          // Border width and margins stay fixed between states so focus
-          // never reflows the field. Depth comes from the shadow instead.
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.2,
-          shadowRadius: 6,
-          elevation: 3,
-          transform: [{ scale: focusScale }],
+          borderColor: ring,
+          transform: [{ scale: TV_FOCUS_SCALE }],
           transformOrigin: 'top',
+          zIndex: 20,
         },
       }),
-    [isDark, isVeryWide, isWide, cardBg, textPrimary, border, searchFontSize],
+    [
+      isDark,
+      isVeryWide,
+      isWide,
+      cardBg,
+      textPrimary,
+      border,
+      ring,
+      searchFontSize,
+    ],
   );
 
   return (

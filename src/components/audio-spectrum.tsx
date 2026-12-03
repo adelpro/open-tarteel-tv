@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { colorPrimary } from '../constants/interaction-colors';
+import { colorPrimary } from '../constants/tv-tokens';
 
 type AudioSpectrumProps = {
   playing: boolean;

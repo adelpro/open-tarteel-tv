@@ -16,9 +16,10 @@ import {
   colorPrimary,
   colorPrimaryDark,
   colorPrimaryLight,
-  focusScale,
-} from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+  getThemeColors,
+  TV_FOCUS_RING_WIDTH,
+  TV_FOCUS_SCALE,
+} from '../constants/tv-tokens';
 
 type LanguageSwitchProps = {
   isDark: boolean;
@@ -28,7 +29,7 @@ type LanguageSwitchProps = {
 const LANGUAGE_KEY = 'app_language';
 
 function createStyles(isDark: boolean, isRTL: boolean, wide: boolean) {
-  const { textPrimary, cardBg, border } = getThemeColors(isDark);
+  const { textPrimary, cardBg, border, ring } = getThemeColors(isDark);
 
   return StyleSheet.create({
     menuButton: {
@@ -38,7 +39,7 @@ function createStyles(isDark: boolean, isRTL: boolean, wide: boolean) {
       paddingVertical: 5,
       paddingHorizontal: wide ? 20 : 10,
       borderRadius: 8,
-      borderWidth: 2,
+      borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: border,
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -47,8 +48,9 @@ function createStyles(isDark: boolean, isRTL: boolean, wide: boolean) {
     },
     menuButtonFocused: {
       backgroundColor: isDark ? colorPrimaryDark : colorPrimaryLight,
-      borderColor: colorPrimary,
-      transform: [{ scale: focusScale }],
+      borderColor: ring,
+      transform: [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
       ...(wide ? { transformOrigin: isRTL ? 'right' : 'left' } : {}),
     },
     menuButtonText: {

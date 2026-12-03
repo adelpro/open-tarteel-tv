@@ -7,11 +7,11 @@ import {
   colorPrimary,
   colorPrimaryDark,
   colorPrimaryTint,
-  FOCUS_RING_WIDTH,
-  focusScale,
-} from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
-import { getTvTypeScale } from '../constants/tv-scale';
+  getThemeColors,
+  getTvTypeScale,
+  TV_FOCUS_RING_WIDTH,
+  TV_FOCUS_SCALE,
+} from '../constants/tv-tokens';
 import { useSettings } from '../context/settings.context';
 
 type FilterChipProps = {
@@ -27,7 +27,7 @@ function createStyles(
   chipFontSize: number,
   minTarget: number,
 ) {
-  const { textPrimary, cardBg, border } = getThemeColors(isDark);
+  const { textPrimary, cardBg, border, ring } = getThemeColors(isDark);
 
   return StyleSheet.create({
     filterChip: {
@@ -35,7 +35,7 @@ function createStyles(
       paddingVertical: isVeryWide ? 8 : isWide ? 6 : 6,
       paddingHorizontal: isVeryWide ? 16 : isWide ? 14 : 12,
       borderRadius: 6,
-      borderWidth: FOCUS_RING_WIDTH,
+      borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: border,
       minHeight: minTarget,
       justifyContent: 'center',
@@ -54,13 +54,9 @@ function createStyles(
     },
     filterChipFocused: {
       backgroundColor: isDark ? colorPrimaryDark : colorPrimaryTint,
-      borderColor: colorPrimary,
-      transform: [{ scale: focusScale }],
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.15,
-      shadowRadius: 4,
-      elevation: 2,
+      borderColor: ring,
+      transform: [{ scale: TV_FOCUS_SCALE }],
+      zIndex: 20,
     },
     filterChipSelected: {
       backgroundColor: colorPrimary,

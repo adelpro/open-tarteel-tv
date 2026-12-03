@@ -3,8 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
-import { colorPrimary } from '../constants/interaction-colors';
-import { getThemeColors } from '../constants/theme';
+import { colorPrimary, getThemeColors } from '../constants/tv-tokens';
 import { useSettings } from '../context/settings.context';
 
 type EmptyStateProps = {
