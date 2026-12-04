@@ -42,6 +42,7 @@ import {
   getTvTypeScale,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
+  TV_FONTS,
   TV_RAIL_WIDTH,
   TV_SAFE_AREA,
   type TvTypeScale,
@@ -62,7 +63,8 @@ import {
   getVirtualGridRowContainerStyle,
   getVirtualGridRowHeight,
 } from '../utils/home-grid-metrics';
-import { type HomeSortMode, NEXT_HOME_SORT } from '../utils/home-sort';
+import { type HomeSortMode } from '../utils/home-sort';
+import { formatCount } from '../utils/number-format';
 import {
   buildReciterSearchIndex,
   searchReciters,
@@ -74,11 +76,11 @@ import { getSourceLabelKey } from '../utils/source-label';
 
 const PANEL_GAP = 16;
 
-const SORT_LABEL_KEY: Record<HomeSortMode, string> = {
-  most_listened: 'sort_most_listened',
-  most_favorited: 'sort_most_favorited',
-  az: 'sort_az',
-};
+const SORT_OPTIONS: readonly { mode: HomeSortMode; labelKey: string }[] = [
+  { mode: 'most_listened', labelKey: 'sort_most_listened' },
+  { mode: 'most_favorited', labelKey: 'sort_most_favorited' },
+  { mode: 'az', labelKey: 'sort_az' },
+];
 
 function chunkItems<T>(items: readonly T[], perRow: number): T[][] {
   const rows: T[][] = [];
@@ -113,6 +115,7 @@ function createStyles(
   isRTL: boolean,
   typeScale: TvTypeScale,
   panelWidth: number,
+  letterChipWidth: number,
 ) {
   const { bg, cardBg, focusBg, border, ring, textPrimary, textSecondary } =
     getThemeColors(isDark);
@@ -150,6 +153,7 @@ function createStyles(
       paddingBottom: 24,
     },
     sectionLabel: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       color: textSecondary,
       fontSize: typeScale.caption,
       fontWeight: '700',
@@ -185,6 +189,10 @@ function createStyles(
       borderWidth: TV_FOCUS_RING_WIDTH,
       borderColor: border,
     },
+    letterChip: {
+      width: letterChipWidth,
+      paddingHorizontal: 4,
+    },
     chipSelected: {
       backgroundColor: colorPrimary,
       borderColor: colorPrimary,
@@ -202,6 +210,7 @@ function createStyles(
       zIndex: 20,
     },
     chipText: {
+      fontFamily: isRTL ? TV_FONTS.uiSemiBold : undefined,
       color: textPrimary,
       fontSize: typeScale.caption,
       fontWeight: '600',
@@ -212,7 +221,7 @@ function createStyles(
     resultsPane: {
       flex: 1,
     },
-    resultsHeaderLtr: {
+    resultsHeaderRowLtr: {
       direction: 'ltr',
       flexDirection: 'row',
       alignItems: 'center',
@@ -220,8 +229,9 @@ function createStyles(
       paddingHorizontal: 12,
       paddingVertical: 6,
       marginBottom: 6,
+      gap: 12,
     },
-    resultsHeaderRtl: {
+    resultsHeaderRowRtl: {
       direction: 'rtl',
       flexDirection: 'row',
       alignItems: 'center',
@@ -229,11 +239,32 @@ function createStyles(
       paddingHorizontal: 12,
       paddingVertical: 6,
       marginBottom: 6,
+      gap: 12,
+    },
+    resultsHeaderStacked: {
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      marginBottom: 6,
+      gap: 8,
+    },
+    sortRowLtr: {
+      direction: 'ltr',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    sortRowRtl: {
+      direction: 'rtl',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
     },
     title: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       color: textPrimary,
       fontSize: typeScale.title,
       fontWeight: '700',
+      textAlign: isRTL ? 'right' : 'left',
     },
     gridViewport: {
       flex: 1,
@@ -263,6 +294,7 @@ function createStyles(
 type BrowseChipProps = {
   label: string;
   selected?: boolean;
+  fixedWidth?: boolean;
   iconName?: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
   styles: ReturnType<typeof createStyles>;
@@ -273,6 +305,7 @@ type BrowseChipProps = {
 const BrowseChip = ({
   label,
   selected = false,
+  fixedWidth = false,
   iconName,
   onPress,
   styles,
@@ -284,6 +317,7 @@ const BrowseChip = ({
       <Pressable
         style={[
           styles.chip,
+          fixedWidth && styles.letterChip,
           selected && styles.chipSelected,
           isFocused &&
             (selected ? styles.chipSelectedFocused : styles.chipFocused),
@@ -355,9 +389,9 @@ export default function BrowseScreen() {
   const [selectedSource, setSelectedSource] = useState<LinkSource | 'all'>(
     'all',
   );
-  const [script, setScript] = useState<'ar' | 'en'>(isRTL ? 'ar' : 'en');
+  const script: 'ar' | 'en' = isRTL ? 'ar' : 'en';
   const [selectedLetter, setSelectedLetter] = useState<string>('all');
-  const [sortMode, setSortMode] = useState<HomeSortMode>('az');
+  const [sortMode, setSortMode] = useState<HomeSortMode>('most_listened');
   const [searchFocused, setSearchFocused] = useState(false);
   const wasSearchFocusedRef = useRef(false);
   const debouncedQuery = useDebouncedValue(searchQuery, 150);
@@ -367,20 +401,13 @@ export default function BrowseScreen() {
     setSelectedRiwaya(initialRiwaya);
   }, [initialQuery, initialRiwaya]);
 
-  // Language seeds the default script; the script toggle can still override it.
   useEffect(() => {
-    setScript(isRTL ? 'ar' : 'en');
     setSelectedLetter('all');
   }, [i18n.language, isRTL]);
 
   const handleRetry = useCallback(() => {
     loadReciters(lang);
   }, [lang, loadReciters]);
-
-  const handleSelectScript = useCallback((nextScript: 'ar' | 'en') => {
-    setScript(nextScript);
-    setSelectedLetter('all');
-  }, []);
 
   const handleSelectRiwaya = useCallback((riwaya: Riwaya | 'all') => {
     setSelectedRiwaya(riwaya);
@@ -392,10 +419,6 @@ export default function BrowseScreen() {
     setSelectedLetter('all');
   }, []);
 
-  const handleCycleSort = useCallback(() => {
-    setSortMode((prev) => NEXT_HOME_SORT[prev]);
-  }, []);
-
   const { textPrimary } = getThemeColors(isDark);
   const typeScale = getTvTypeScale(width);
   const availableWidth = width - TV_RAIL_WIDTH - TV_SAFE_AREA.inline * 2;
@@ -403,10 +426,14 @@ export default function BrowseScreen() {
     availableWidth >= 1100
       ? 540
       : Math.max(260, Math.round(availableWidth * 0.38));
+  const letterColumns = panelWidth >= 460 ? 7 : 5;
+  const letterChipWidth = Math.floor(
+    (panelWidth - 16 - 6 * (letterColumns - 1)) / letterColumns,
+  );
 
   const styles = useMemo(
-    () => createStyles(isDark, isRTL, typeScale, panelWidth),
-    [isDark, isRTL, typeScale, panelWidth],
+    () => createStyles(isDark, isRTL, typeScale, panelWidth, letterChipWidth),
+    [isDark, isRTL, typeScale, panelWidth, letterChipWidth],
   );
 
   const catalogFiltered = useMemo(
@@ -469,6 +496,7 @@ export default function BrowseScreen() {
   ]);
 
   const gridWidth = Math.max(0, availableWidth - panelWidth - PANEL_GAP);
+  const stackHeader = gridWidth < 680;
   const gridColumns = gridWidth >= 820 ? 3 : gridWidth >= 380 ? 2 : 1;
   const itemWidth = useMemo(() => {
     const gutter = 12 * (gridColumns - 1);
@@ -489,9 +517,8 @@ export default function BrowseScreen() {
 
   const letterRows = useMemo(() => {
     const letters = ['all', ...getAlphabetForScript(script)];
-    const perRow = panelWidth >= 460 ? 7 : 4;
-    return chunkItems(letters, perRow);
-  }, [script, panelWidth]);
+    return chunkItems(letters, letterColumns);
+  }, [script, letterColumns]);
 
   const riwayaRows = useMemo(() => {
     const items: (Riwaya | 'all')[] = ['all', ...RIWAYA_FILTER_VALUES];
@@ -591,26 +618,6 @@ export default function BrowseScreen() {
                 isDark={isDark}
               />
 
-              <Text style={styles.sectionLabel}>{t('script_label')}</Text>
-              <SpatialNavigationView direction="horizontal" style={rowStyle}>
-                <BrowseChip
-                  label={t('script_latin')}
-                  selected={script === 'en'}
-                  onPress={() => handleSelectScript('en')}
-                  styles={styles}
-                  textColor={textPrimary}
-                  iconSize={iconSize}
-                />
-                <BrowseChip
-                  label={t('script_arabic')}
-                  selected={script === 'ar'}
-                  onPress={() => handleSelectScript('ar')}
-                  styles={styles}
-                  textColor={textPrimary}
-                  iconSize={iconSize}
-                />
-              </SpatialNavigationView>
-
               <Text style={styles.sectionLabel}>{t('filter_letters')}</Text>
               {letterRows.map((row, rowIndex) => (
                 <SpatialNavigationView
@@ -623,6 +630,7 @@ export default function BrowseScreen() {
                       key={letter}
                       label={letter === 'all' ? t('filter_all') : letter}
                       selected={selectedLetter === letter}
+                      fixedWidth
                       onPress={() =>
                         setSelectedLetter(
                           letter === 'all' || selectedLetter === letter
@@ -692,22 +700,54 @@ export default function BrowseScreen() {
         </View>
 
         <SpatialNavigationView direction="vertical" style={styles.resultsPane}>
-          <SpatialNavigationView
-            direction="horizontal"
-            style={isRTL ? styles.resultsHeaderRtl : styles.resultsHeaderLtr}
+          <View
+            style={
+              stackHeader
+                ? styles.resultsHeaderStacked
+                : isRTL
+                  ? styles.resultsHeaderRowRtl
+                  : styles.resultsHeaderRowLtr
+            }
           >
             <Text style={styles.title}>
-              {t('reciters')} ({reciterCount})
+              {t('reciters')} ({formatCount(reciterCount)})
             </Text>
-            <BrowseChip
-              label={t(SORT_LABEL_KEY[sortMode])}
-              iconName="swap-vertical-outline"
-              onPress={handleCycleSort}
-              styles={styles}
-              textColor={textPrimary}
-              iconSize={iconSize}
-            />
-          </SpatialNavigationView>
+            <SpatialNavigationView
+              direction="horizontal"
+              style={isRTL ? styles.sortRowRtl : styles.sortRowLtr}
+            >
+              {SORT_OPTIONS.map((option) => {
+                const isAlphaOption = option.mode === 'az';
+                const isAlphaSelected =
+                  isAlphaOption && (sortMode === 'az' || sortMode === 'za');
+                const selected = isAlphaOption
+                  ? isAlphaSelected
+                  : sortMode === option.mode;
+                const label =
+                  isAlphaOption && sortMode === 'za'
+                    ? t('sort_za')
+                    : t(option.labelKey);
+
+                return (
+                  <BrowseChip
+                    key={option.mode}
+                    label={label}
+                    selected={selected}
+                    onPress={() => {
+                      if (isAlphaOption) {
+                        setSortMode((prev) => (prev === 'az' ? 'za' : 'az'));
+                      } else {
+                        setSortMode(option.mode);
+                      }
+                    }}
+                    styles={styles}
+                    textColor={textPrimary}
+                    iconSize={iconSize}
+                  />
+                );
+              })}
+            </SpatialNavigationView>
+          </View>
 
           {reciterCount > 0 ? (
             <View style={styles.gridViewport}>
@@ -727,6 +767,8 @@ export default function BrowseScreen() {
                       isDark={isDark}
                       isRTL={isRTL}
                       itemHeight={itemHeight}
+                      viewCount={viewCounts[String(item.id)]}
+                      favoriteCount={favoriteCounts[String(item.id)]}
                       onPress={handleReciterPress}
                     />
                   </View>

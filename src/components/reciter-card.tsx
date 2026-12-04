@@ -1,6 +1,7 @@
 import { memo, type Ref, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Ionicons } from '@expo/vector-icons';
 import {
   SpatialNavigationFocusableView,
   type SpatialNavigationNodeRef,
@@ -11,9 +12,11 @@ import {
   getThemeColors,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
+  TV_FONTS,
   type TvTypeScale,
 } from '../constants/tv-tokens';
 import { Reciter } from '../types';
+import { formatCount } from '../utils/number-format';
 
 export type ReciterCardVariant = 'wide' | 'popular' | 'grid' | 'compact';
 
@@ -28,6 +31,8 @@ type ReciterCardProps = {
   isDark: boolean;
   isRTL: boolean;
   itemHeight: number;
+  viewCount?: number;
+  favoriteCount?: number;
   preferredFocus?: boolean;
   focusRef?: Ref<SpatialNavigationNodeRef>;
   onPress: (reciter: Reciter) => void;
@@ -80,17 +85,41 @@ function createStyles(
       width: '100%',
     },
     reciterName: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       fontSize: typeScale.title,
       fontWeight: '700',
       color: textPrimary,
       width: '100%',
     },
     reciterDesc: {
+      fontFamily: isRTL ? TV_FONTS.uiRegular : undefined,
       fontSize: typeScale.body,
       fontWeight: '400',
       color: textSecondary,
       marginTop: 4,
       width: '100%',
+    },
+    metaGroup: {
+      width: '100%',
+      gap: 5,
+    },
+    statsRow: {
+      direction: isRTL ? 'rtl' : 'ltr',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      width: '100%',
+    },
+    statItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    statText: {
+      fontFamily: isRTL ? TV_FONTS.uiRegular : undefined,
+      fontSize: typeScale.caption,
+      fontWeight: '500',
+      color: textSecondary,
     },
   });
 }
@@ -107,11 +136,15 @@ const ReciterCard = ({
   isDark,
   isRTL,
   itemHeight,
+  viewCount = 0,
+  favoriteCount = 0,
   preferredFocus = false,
   focusRef,
   onPress,
   onFocus,
 }: ReciterCardProps) => {
+  const { textSecondary } = getThemeColors(isDark);
+  const statsIconSize = Math.max(12, Math.round(typeScale.caption * 0.95));
   const styles = useMemo(
     () => createStyles(variant, typeScale, isDark, isRTL, itemHeight),
     [variant, typeScale, isDark, isRTL, itemHeight],
@@ -148,15 +181,37 @@ const ReciterCard = ({
             </Text>
           </View>
 
-          <CardTags
-            riwayaLabel={riwayaLabel}
-            sourceLabel={sourceLabel}
-            recentLabel={recentLabel}
-            showRecentTag={showRecentTag}
-            captionSize={typeScale.caption}
-            isDark={isDark}
-            isRTL={isRTL}
-          />
+          <View style={styles.metaGroup}>
+            <CardTags
+              riwayaLabel={riwayaLabel}
+              sourceLabel={sourceLabel}
+              recentLabel={recentLabel}
+              showRecentTag={showRecentTag}
+              captionSize={typeScale.caption}
+              isDark={isDark}
+              isRTL={isRTL}
+            />
+            <View style={styles.statsRow}>
+              <View style={styles.statItem}>
+                <Ionicons
+                  name="eye-outline"
+                  size={statsIconSize}
+                  color={textSecondary}
+                />
+                <Text style={styles.statText}>{formatCount(viewCount)}</Text>
+              </View>
+              <View style={styles.statItem}>
+                <Ionicons
+                  name="heart-outline"
+                  size={statsIconSize}
+                  color={textSecondary}
+                />
+                <Text style={styles.statText}>
+                  {formatCount(favoriteCount)}
+                </Text>
+              </View>
+            </View>
+          </View>
         </Pressable>
       )}
     </SpatialNavigationFocusableView>

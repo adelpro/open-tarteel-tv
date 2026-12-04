@@ -1,8 +1,10 @@
 //Must be the first import
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import { View } from 'react-native';
 
+import { Ionicons } from '@expo/vector-icons';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { I18nextProvider } from 'react-i18next';
@@ -22,20 +24,16 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 SplashScreen.setOptions({ fade: true, duration: 1000 });
 
 export default function App() {
-  const [appIsReady, setAppIsReady] = useState(false);
+  const [fontsLoaded, fontError] = useFonts({
+    ...Ionicons.font,
+    'IBMPlexSansArabic-Regular': require('./assets/fonts/IBMPlexSansArabic-Regular.ttf'),
+    'IBMPlexSansArabic-SemiBold': require('./assets/fonts/IBMPlexSansArabic-SemiBold.ttf'),
+    'IBMPlexSansArabic-Bold': require('./assets/fonts/IBMPlexSansArabic-Bold.ttf'),
+    'Amiri-Regular': require('./assets/fonts/Amiri-Regular.ttf'),
+    'Amiri-Bold': require('./assets/fonts/Amiri-Bold.ttf'),
+  });
 
-  useEffect(() => {
-    async function prepare() {
-      try {
-        // The fake delay (setTimeout) has been removed to speed up the app launch
-      } catch {
-      } finally {
-        setAppIsReady(true);
-      }
-    }
-
-    prepare();
-  }, []);
+  const appIsReady = fontsLoaded || Boolean(fontError);
 
   const onLayoutRootView = useCallback(async () => {
     if (appIsReady) {

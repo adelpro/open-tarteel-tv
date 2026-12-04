@@ -9,7 +9,7 @@ import {
 } from 'react-tv-space-navigation';
 
 import ReciterCard, { type ReciterCardVariant } from './reciter-card';
-import type { TvTypeScale } from '../constants/tv-tokens';
+import { TV_FONTS, type TvTypeScale } from '../constants/tv-tokens';
 import { Reciter } from '../types';
 import { getRiwayaLabelKey } from '../utils/riwaya-label';
 import { getSourceLabelKey } from '../utils/source-label';
@@ -27,6 +27,8 @@ type FeaturedSectionProps = {
   recentBadgeLabel?: string;
   onReciterPress: (reciter: Reciter) => void;
   textPrimary: string;
+  viewCounts?: Record<string, number>;
+  favoriteCounts?: Record<string, number>;
   preferredFocus?: boolean;
   firstCardRef?: Ref<SpatialNavigationNodeRef>;
 };
@@ -48,6 +50,7 @@ function createStyles(
       height: containerHeight,
     },
     sectionTitle: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       fontSize: titleFontSize,
       fontWeight: '700',
       color: textPrimary,
@@ -88,6 +91,8 @@ const SectionFeatured = ({
   recentBadgeLabel,
   onReciterPress,
   textPrimary,
+  viewCounts,
+  favoriteCounts,
   preferredFocus = false,
   firstCardRef,
 }: FeaturedSectionProps) => {
@@ -137,6 +142,8 @@ const SectionFeatured = ({
                   isDark={isDark}
                   isRTL={isRTL}
                   itemHeight={itemHeight}
+                  viewCount={viewCounts?.[String(reciter.id)]}
+                  favoriteCount={favoriteCounts?.[String(reciter.id)]}
                   preferredFocus={preferredFocus && index === 0}
                   focusRef={index === 0 ? firstCardRef : undefined}
                   onPress={onReciterPress}

@@ -22,6 +22,8 @@ type SectionRecitersGridProps = {
   typeScale: TvTypeScale;
   isDark: boolean;
   isRTL: boolean;
+  viewCounts?: Record<string, number>;
+  favoriteCounts?: Record<string, number>;
   preferredFocus?: boolean;
   onReciterPress: (reciter: Reciter) => void;
 };
@@ -67,6 +69,8 @@ const SectionRecitersGrid = ({
   typeScale,
   isDark,
   isRTL,
+  viewCounts,
+  favoriteCounts,
   preferredFocus = false,
   onReciterPress,
 }: SectionRecitersGridProps) => {
@@ -119,6 +123,8 @@ const SectionRecitersGrid = ({
                 isDark={isDark}
                 isRTL={isRTL}
                 itemHeight={itemHeight}
+                viewCount={viewCounts?.[String(reciter.id)]}
+                favoriteCount={favoriteCounts?.[String(reciter.id)]}
                 preferredFocus={
                   preferredFocus && rowIndex === 0 && colIndex === 0
                 }

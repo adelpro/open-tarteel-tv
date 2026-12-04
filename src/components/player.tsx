@@ -21,6 +21,7 @@ import {
   getTvTypeScale,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
+  TV_FONTS,
   type TvTypeScale,
 } from '../constants/tv-tokens';
 import { useFavorites } from '../context/favorites.context';
@@ -279,12 +280,14 @@ function createStyles(isDark: boolean, isRTL: boolean, typeScale: TvTypeScale) {
       borderColor: border,
     },
     reciterTitle: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       fontSize: typeScale.title,
       fontWeight: '700',
       color: textPrimary,
       textAlign: isRTL ? 'right' : 'left',
     },
     reciterMeta: {
+      fontFamily: isRTL ? TV_FONTS.uiRegular : undefined,
       fontSize: typeScale.body,
       color: textSecondary,
       marginTop: 4,
@@ -309,6 +312,7 @@ function createStyles(isDark: boolean, isRTL: boolean, typeScale: TvTypeScale) {
       width: '100%',
     },
     statusMeta: {
+      fontFamily: isRTL ? TV_FONTS.uiSemiBold : undefined,
       fontSize: typeScale.caption,
       fontWeight: '600',
       color: colorPrimary,
@@ -316,12 +320,14 @@ function createStyles(isDark: boolean, isRTL: boolean, typeScale: TvTypeScale) {
       marginBottom: 6,
     },
     surahTitle: {
+      fontFamily: isRTL ? TV_FONTS.quranBold : undefined,
       fontSize: typeScale.display,
       fontWeight: '700',
       color: textPrimary,
       textAlign: 'center',
     },
     surahArabic: {
+      fontFamily: TV_FONTS.quranRegular,
       fontSize: typeScale.title,
       color: textSecondary,
       marginTop: 4,
@@ -329,6 +335,7 @@ function createStyles(isDark: boolean, isRTL: boolean, typeScale: TvTypeScale) {
       writingDirection: 'rtl',
     },
     upNextText: {
+      fontFamily: isRTL ? TV_FONTS.uiRegular : undefined,
       fontSize: typeScale.body,
       color: textSecondary,
       marginTop: 10,

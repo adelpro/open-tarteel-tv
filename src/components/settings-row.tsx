@@ -9,6 +9,7 @@ import {
   getThemeColors,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
+  TV_FONTS,
 } from '../constants/tv-tokens';
 
 type SettingRowProps = {
@@ -54,12 +55,14 @@ function createStyles(isDark: boolean, isRTL: boolean, reduceMotion: boolean) {
       flex: 1,
     },
     label: {
+      fontFamily: isRTL ? TV_FONTS.uiSemiBold : undefined,
       color: textPrimary,
       fontSize: 18,
       fontWeight: '600',
       textAlign: isRTL ? 'right' : 'left',
     },
     description: {
+      fontFamily: isRTL ? TV_FONTS.uiRegular : undefined,
       color: textSecondary,
       fontSize: 14,
       marginTop: 4,

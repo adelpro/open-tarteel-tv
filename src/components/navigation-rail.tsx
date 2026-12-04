@@ -12,6 +12,7 @@ import {
   getThemeColors,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
+  TV_FONTS,
   TV_RAIL_WIDTH,
   TV_SAFE_AREA,
 } from '../constants/tv-tokens';
@@ -130,6 +131,7 @@ function createStyles(isDark: boolean, isRTL: boolean) {
     },
     itemLabel: {
       flex: 1,
+      fontFamily: isRTL ? TV_FONTS.uiSemiBold : undefined,
       fontSize: 17,
       fontWeight: '600',
       color: textSecondary,

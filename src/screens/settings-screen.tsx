@@ -30,6 +30,7 @@ import {
   getTvTypeScale,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
+  TV_FONTS,
   TV_SAFE_AREA,
   type TvTypeScale,
 } from '../constants/tv-tokens';
@@ -109,6 +110,7 @@ function createStyles(
       paddingVertical: TV_SAFE_AREA.block,
     },
     title: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       color: textPrimary,
       fontSize: typeScale.display,
       fontWeight: '700',
@@ -159,6 +161,7 @@ function createStyles(
       zIndex: 20,
     },
     categoryLabel: {
+      fontFamily: isRTL ? TV_FONTS.uiSemiBold : undefined,
       flex: 1,
       color: textSecondary,
       fontSize: typeScale.body,
@@ -173,10 +176,11 @@ function createStyles(
     },
     detailContent: {
       paddingHorizontal: 16,
-      paddingVertical: 10,
+      paddingTop: 14,
       paddingBottom: 24,
     },
     panelHeading: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       color: textSecondary,
       fontSize: typeScale.caption,
       fontWeight: '700',
@@ -194,12 +198,14 @@ function createStyles(
       marginBottom: 14,
     },
     settingLabel: {
+      fontFamily: isRTL ? TV_FONTS.uiSemiBold : undefined,
       color: textPrimary,
       fontSize: typeScale.body,
       fontWeight: '600',
       textAlign: isRTL ? 'right' : 'left',
     },
     settingDesc: {
+      fontFamily: isRTL ? TV_FONTS.uiRegular : undefined,
       color: textSecondary,
       fontSize: typeScale.caption,
       marginTop: 4,
@@ -251,6 +257,7 @@ function createStyles(
       zIndex: 20,
     },
     optionText: {
+      fontFamily: isRTL ? TV_FONTS.uiSemiBold : undefined,
       color: textPrimary,
       fontSize: typeScale.caption,
       fontWeight: '600',
@@ -517,7 +524,7 @@ const SettingsScreen = () => {
 
         <SpatialNavigationScrollView
           style={styles.detailScroll}
-          offsetFromStart={20}
+          offsetFromStart={140}
         >
           <SpatialNavigationView
             direction="vertical"

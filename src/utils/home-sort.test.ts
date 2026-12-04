@@ -27,7 +27,8 @@ describe('home-sort', () => {
   it('cycles sort modes in fixed order', () => {
     expect(NEXT_HOME_SORT.most_listened).toBe('most_favorited');
     expect(NEXT_HOME_SORT.most_favorited).toBe('az');
-    expect(NEXT_HOME_SORT.az).toBe('most_listened');
+    expect(NEXT_HOME_SORT.az).toBe('za');
+    expect(NEXT_HOME_SORT.za).toBe('most_listened');
   });
 
   it('sorts by most_listened descending and breaks ties alphabetically', () => {
@@ -84,5 +85,23 @@ describe('home-sort', () => {
     );
 
     expect(sorted.map((r) => r.name)).toEqual(['Amr', 'Bakr', 'Zayd']);
+  });
+
+  it('sorts reverse alphabetically in za mode', () => {
+    const input = [
+      makeReciter('1', 'Amr'),
+      makeReciter('2', 'Zayd'),
+      makeReciter('3', 'Bakr'),
+    ];
+
+    const sorted = sortHomeReciters(
+      input,
+      'za',
+      { '1': 999 },
+      { '3': 999 },
+      'en',
+    );
+
+    expect(sorted.map((r) => r.name)).toEqual(['Zayd', 'Bakr', 'Amr']);
   });
 });

@@ -22,6 +22,7 @@ import {
   colorPrimary,
   getThemeColors,
   getTvTypeScale,
+  TV_FONTS,
   TV_RAIL_WIDTH,
   TV_SAFE_AREA,
 } from '../constants/tv-tokens';
@@ -31,7 +32,9 @@ import { useSettings } from '../context/settings.context';
 import { useItemHeight } from '../hooks/ise-item-height';
 import { useReciterGridLayout } from '../hooks/use-reciter-grid-layout';
 import { useRecitersLoader } from '../hooks/use-reciters-loader';
+import { useViewCounts } from '../hooks/use-view-counts';
 import { Reciter } from '../types';
+import { formatCount } from '../utils/number-format';
 
 function createStyles(
   bg: string,
@@ -48,6 +51,7 @@ function createStyles(
       paddingVertical: TV_SAFE_AREA.block,
     },
     title: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       color: textPrimary,
       fontSize: titleFontSize,
       fontWeight: '700',
@@ -88,7 +92,8 @@ export default function FavoritesScreen() {
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  const { favorites } = useFavorites();
+  const { favorites, favoriteCounts } = useFavorites();
+  const { viewCounts } = useViewCounts();
   const { recentlyPlayed } = useRecentlyPlayed();
   const { enabledSources, isDark, cacheEpoch } = useSettings();
 
@@ -204,7 +209,7 @@ export default function FavoritesScreen() {
           <SpatialNavigationView direction="vertical" style={styles.content}>
             {hasFavorites && (
               <SectionFeatured
-                title={`${t('favorites')} (${myFavoritedReciters.length})`}
+                title={`${t('favorites')} (${formatCount(myFavoritedReciters.length)})`}
                 reciters={myFavoritedReciters}
                 variant="popular"
                 itemWidth={itemWidth}
@@ -215,12 +220,14 @@ export default function FavoritesScreen() {
                 showRecentTag={false}
                 onReciterPress={handleReciterPress}
                 textPrimary={textPrimary}
+                viewCounts={viewCounts}
+                favoriteCounts={favoriteCounts}
                 preferredFocus
               />
             )}
             {hasRecent && (
               <SectionFeatured
-                title={`${t('recently_played')} (${recentlyPlayedReciters.length})`}
+                title={`${t('recently_played')} (${formatCount(recentlyPlayedReciters.length)})`}
                 reciters={recentlyPlayedReciters}
                 variant="wide"
                 itemWidth={itemWidth}
@@ -232,6 +239,8 @@ export default function FavoritesScreen() {
                 recentBadgeLabel={t('recently_played_badge')}
                 onReciterPress={handleReciterPress}
                 textPrimary={textPrimary}
+                viewCounts={viewCounts}
+                favoriteCounts={favoriteCounts}
                 preferredFocus={!hasFavorites}
               />
             )}

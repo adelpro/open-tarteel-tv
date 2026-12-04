@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
-import { getThemeColors } from '../constants/tv-tokens';
+import { getThemeColors, TV_FONTS } from '../constants/tv-tokens';
 
 type CardTagsProps = {
   riwayaLabel: string;
@@ -17,6 +17,7 @@ type CardTagsProps = {
 
 function createStyles(captionSize: number, isDark: boolean, isRTL: boolean) {
   const { border, ring, textSecondary, gold } = getThemeColors(isDark);
+  const uiSemiBold = isRTL ? TV_FONTS.uiSemiBold : undefined;
 
   return StyleSheet.create({
     row: {
@@ -40,6 +41,7 @@ function createStyles(captionSize: number, isDark: boolean, isRTL: boolean) {
         : 'rgba(1, 105, 168, 0.14)',
     },
     recentText: {
+      fontFamily: uiSemiBold,
       fontSize: captionSize,
       fontWeight: '600',
       color: ring,
@@ -54,6 +56,7 @@ function createStyles(captionSize: number, isDark: boolean, isRTL: boolean) {
         : 'rgba(125, 98, 27, 0.14)',
     },
     riwayaText: {
+      fontFamily: uiSemiBold,
       fontSize: captionSize,
       fontWeight: '600',
       color: gold,
@@ -68,6 +71,7 @@ function createStyles(captionSize: number, isDark: boolean, isRTL: boolean) {
       backgroundColor: 'transparent',
     },
     sourceText: {
+      fontFamily: uiSemiBold,
       fontSize: captionSize,
       fontWeight: '600',
       color: textSecondary,

@@ -14,10 +14,12 @@ import {
   getThemeColors,
   TV_FOCUS_RING_WIDTH,
   TV_FOCUS_SCALE,
+  TV_FONTS,
   type TvTypeScale,
 } from '../constants/tv-tokens';
 import { Riwaya } from '../types';
 import type { HomeSortMode } from '../utils/home-sort';
+import { formatCount } from '../utils/number-format';
 import { getRiwayaLabelKey } from '../utils/riwaya-label';
 
 type FilterPillsProps = {
@@ -55,9 +57,10 @@ const SORT_LABEL_KEY: Record<HomeSortMode, string> = {
   most_listened: 'sort_most_listened',
   most_favorited: 'sort_most_favorited',
   az: 'sort_az',
+  za: 'sort_za',
 };
 
-function createStyles(isDark: boolean, typeScale: TvTypeScale) {
+function createStyles(isDark: boolean, isRTL: boolean, typeScale: TvTypeScale) {
   const { cardBg, focusBg, border, ring, textPrimary } = getThemeColors(isDark);
 
   return StyleSheet.create({
@@ -111,6 +114,7 @@ function createStyles(isDark: boolean, typeScale: TvTypeScale) {
       zIndex: 20,
     },
     pillText: {
+      fontFamily: isRTL ? TV_FONTS.uiSemiBold : undefined,
       color: textPrimary,
       fontSize: typeScale.chip,
       fontWeight: '600',
@@ -188,8 +192,8 @@ const FilterPills = ({
   const { t } = useTranslation();
   const { textPrimary } = getThemeColors(isDark);
   const styles = useMemo(
-    () => createStyles(isDark, typeScale),
-    [isDark, typeScale],
+    () => createStyles(isDark, isRTL, typeScale),
+    [isDark, isRTL, typeScale],
   );
   const iconSize = Math.round(typeScale.chip * 0.95);
   const seeAllIcon = isRTL ? 'arrow-back' : 'arrow-forward';
@@ -231,7 +235,7 @@ const FilterPills = ({
           />
 
           <ActionPill
-            label={t('see_all_count', { count: totalCount })}
+            label={t('see_all_count', { total: formatCount(totalCount) })}
             iconName={seeAllIcon}
             iconAfter
             onPress={onSeeAll}

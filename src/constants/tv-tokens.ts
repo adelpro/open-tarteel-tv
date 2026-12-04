@@ -12,6 +12,14 @@ export const TV_FOCUS_SCALE = 1.05;
 export const focusScale = TV_FOCUS_SCALE;
 export const TV_FOCUS_DURATION_MS = 140;
 
+export const TV_FONTS = {
+  uiRegular: 'IBMPlexSansArabic-Regular',
+  uiSemiBold: 'IBMPlexSansArabic-SemiBold',
+  uiBold: 'IBMPlexSansArabic-Bold',
+  quranRegular: 'Amiri-Regular',
+  quranBold: 'Amiri-Bold',
+} as const;
+
 export const colorPrimary = '#0190DD';
 export const colorPrimaryDark = '#07507f';
 export const colorPrimaryLight = '#DBEAFE';

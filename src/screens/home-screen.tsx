@@ -30,6 +30,7 @@ import {
   colorPrimary,
   getThemeColors,
   getTvTypeScale,
+  TV_FONTS,
   TV_RAIL_WIDTH,
   TV_SAFE_AREA,
 } from '../constants/tv-tokens';
@@ -47,6 +48,7 @@ import {
   NEXT_HOME_SORT,
   sortHomeReciters,
 } from '../utils/home-sort';
+import { formatCount } from '../utils/number-format';
 
 function createStyles(
   bg: string,
@@ -75,6 +77,7 @@ function createStyles(
       marginTop: 4,
     },
     sectionTitle: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       fontSize: titleFontSize,
       fontWeight: '700',
       color: textPrimary,
@@ -319,44 +322,52 @@ export default function HomeScreen() {
       {sourceWarning}
       <SpatialNavigationScrollView style={styles.scroll} offsetFromStart={56}>
         <SpatialNavigationView direction="vertical" style={styles.content}>
-          {hasContinue && (
-            <SectionFeatured
-              title={`${t('continue_listening')} (${continueListeningReciters.length})`}
-              reciters={continueListeningReciters}
-              variant="wide"
-              itemWidth={itemWidth}
-              itemHeight={itemHeight}
-              typeScale={typeScale}
-              isDark={isDark}
-              isRTL={isRTL}
-              showRecentTag
-              recentBadgeLabel={recentBadgeLabel}
-              onReciterPress={handleReciterPress}
-              textPrimary={textPrimary}
-              preferredFocus
-            />
-          )}
+          <SpatialNavigationView direction="vertical">
+            {hasContinue && (
+              <SectionFeatured
+                title={`${t('continue_listening')} (${formatCount(continueListeningReciters.length)})`}
+                reciters={continueListeningReciters}
+                variant="wide"
+                itemWidth={itemWidth}
+                itemHeight={itemHeight}
+                typeScale={typeScale}
+                isDark={isDark}
+                isRTL={isRTL}
+                showRecentTag
+                recentBadgeLabel={recentBadgeLabel}
+                onReciterPress={handleReciterPress}
+                textPrimary={textPrimary}
+                viewCounts={viewCounts}
+                favoriteCounts={favoriteCounts}
+                preferredFocus
+              />
+            )}
+          </SpatialNavigationView>
 
-          {hasPopular && (
-            <SectionFeatured
-              title={`${t('popular_recitations')} (${popularReciters.length})`}
-              reciters={popularReciters}
-              variant="popular"
-              itemWidth={itemWidth}
-              itemHeight={itemHeight}
-              typeScale={typeScale}
-              isDark={isDark}
-              isRTL={isRTL}
-              showRecentTag={false}
-              onReciterPress={handleReciterPress}
-              textPrimary={textPrimary}
-              preferredFocus={!hasContinue}
-            />
-          )}
+          <SpatialNavigationView direction="vertical">
+            {hasPopular && (
+              <SectionFeatured
+                title={`${t('popular_recitations')} (${formatCount(popularReciters.length)})`}
+                reciters={popularReciters}
+                variant="popular"
+                itemWidth={itemWidth}
+                itemHeight={itemHeight}
+                typeScale={typeScale}
+                isDark={isDark}
+                isRTL={isRTL}
+                showRecentTag={false}
+                onReciterPress={handleReciterPress}
+                textPrimary={textPrimary}
+                viewCounts={viewCounts}
+                favoriteCounts={favoriteCounts}
+                preferredFocus={!hasContinue}
+              />
+            )}
+          </SpatialNavigationView>
 
           <View style={styles.allRecitersHeader}>
             <Text style={styles.sectionTitle}>
-              {t('all_reciters')} ({allRecitersFiltered.length})
+              {t('all_reciters')} ({formatCount(allRecitersFiltered.length)})
             </Text>
             <FilterPills
               selectedRiwaya={selectedRiwaya}
@@ -379,6 +390,8 @@ export default function HomeScreen() {
               typeScale={typeScale}
               isDark={isDark}
               isRTL={isRTL}
+              viewCounts={viewCounts}
+              favoriteCounts={favoriteCounts}
               preferredFocus={!hasContinue && !hasPopular}
               onReciterPress={handleReciterPress}
             />

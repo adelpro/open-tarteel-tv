@@ -14,6 +14,7 @@ import {
   getThemeColors,
   getTvTypeScale,
   TV_FOCUS_RING_WIDTH,
+  TV_FONTS,
   type TvTypeScale,
 } from '../constants/tv-tokens';
 import { useSettings } from '../context/settings.context';
@@ -157,6 +158,7 @@ function createStyles(
       borderBottomColor: border,
     },
     playlistTitle: {
+      fontFamily: isRTL ? TV_FONTS.uiBold : undefined,
       color: textPrimary,
       fontSize: typeScale.body,
       fontWeight: '700',
@@ -216,16 +218,19 @@ function createStyles(
       fontWeight: '700',
     },
     surahName: {
+      fontFamily: isRTL ? TV_FONTS.quranRegular : undefined,
       color: textPrimary,
       flexShrink: 1,
       fontSize: typeScale.body,
       fontWeight: '500',
     },
     surahNameFocused: {
+      fontFamily: isRTL ? TV_FONTS.quranBold : undefined,
       color: ring,
       fontWeight: '600',
     },
     surahNameSelected: {
+      fontFamily: isRTL ? TV_FONTS.quranBold : undefined,
       color: '#111111',
       fontWeight: '700',
     },
